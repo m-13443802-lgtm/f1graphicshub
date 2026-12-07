@@ -1,14 +1,22 @@
 @font-face {
   font-family: "KHInterference";
-  src: url("/KHInterference.ttf") format("truetype");
-  font-weight: 400 900;
+  src: url("/KHInterferenceTRIAL-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "KHInterference";
+  src: url("/KHInterferenceTRIAL-Bold.otf") format("opentype");
+  font-weight: 700 900;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
   font-family: "Formula1";
-  src: url("/Formula1-Regular_web_0.ttf") format("truetype");
+  src: url("/Formula1 Display-Regular.otf") format("opentype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -17,7 +25,7 @@
 
 @font-face {
   font-family: "Formula1";
-  src: url("/Formula1-Bold.ttf") format("truetype");
+  src: url("/Formula1 Display-Bold.otf") format("opentype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
