@@ -30,12 +30,12 @@ export default function Layout({ children }) {
 
     const SidebarInner = () => (
         <div className="flex flex-col h-full">
-            <div className="px-4 py-5 border-b border-border carbon-texture">
-                <Link to="/" className="flex items-center gap-2" onClick={() => setOpen(false)} data-testid="brand-link">
+            <div className="px-[5px] py-5 border-b border-border carbon-texture">
+                <Link to="/" className="flex items-center justify-between gap-1.5 w-full" onClick={() => setOpen(false)} data-testid="brand-link">
                     <TVLogo size="text-2xl" />
-                    <div className="leading-none">
-                        <p className="font-heading font-bold uppercase text-[11px] tracking-tight">{site.brand_name}</p>
-                        <p className="text-[8px] uppercase tracking-[0.12em] text-muted-foreground mt-1">{site.tagline}</p>
+                    <div className="flex-1 min-w-0 leading-none">
+                        <p className="font-heading font-bold uppercase text-[13.5px] tracking-normal">{site.brand_name}</p>
+                        <p className="text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground mt-1">{site.tagline}</p>
                     </div>
                 </Link>
             </div>
