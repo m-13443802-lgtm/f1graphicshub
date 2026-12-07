@@ -172,13 +172,17 @@ const api = {
     return { data: null };
   },
 
-  async patch(url, payload) {
+  async put(url, payload) {
     if (url === "/site") {
-      const { error } = await supabase.from("site_config").update({ data: payload }).eq("id", 1);
+      const { error } = await supabase.from("site_config").upsert({ id: 1, data: payload });
       if (error) throw error;
       return { data: payload };
     }
     return { data: null };
+  },
+
+  async patch(url, payload) {
+    return this.put(url, payload);
   },
 
   async delete(url) {
