@@ -32,3 +32,134 @@
   font-display: swap;
   unicode-range: U+0000-002F, U+003A-FFFF;
 }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 0 0% 98%;
+        --foreground: 240 10% 6%;
+        --card: 0 0% 100%;
+        --card-foreground: 240 10% 6%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 240 10% 6%;
+        --primary: 359 100% 44%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 240 6% 94%;
+        --secondary-foreground: 240 10% 6%;
+        --muted: 240 6% 94%;
+        --muted-foreground: 240 5% 35%;
+        --accent: 240 6% 92%;
+        --accent-foreground: 240 10% 6%;
+        --destructive: 359 100% 44%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 240 8% 86%;
+        --input: 240 8% 86%;
+        --ring: 359 100% 44%;
+        --radius: 0.125rem;
+        --carbon-black: #FFFFFF;
+        --carbon-gray: #F4F4F6;
+        --carbon-hover: #E9E9EE;
+        --carbon-line: #DADAE1;
+    }
+    .dark {
+        --background: 240 6% 4%;
+        --foreground: 0 0% 100%;
+        --card: 240 6% 8%;
+        --card-foreground: 0 0% 100%;
+        --popover: 240 6% 8%;
+        --popover-foreground: 0 0% 100%;
+        --primary: 359 100% 44%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 240 6% 11%;
+        --secondary-foreground: 0 0% 100%;
+        --muted: 240 6% 14%;
+        --muted-foreground: 240 5% 61%;
+        --accent: 240 6% 14%;
+        --accent-foreground: 0 0% 100%;
+        --destructive: 359 100% 44%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 240 8% 17%;
+        --input: 240 8% 17%;
+        --ring: 359 100% 44%;
+        --carbon-black: #0A0A0C;
+        --carbon-gray: #141417;
+        --carbon-hover: #1C1C22;
+        --carbon-line: #272730;
+    }
+    .high-contrast {
+        --background: 0 0% 0%;
+        --foreground: 0 0% 100%;
+        --card: 0 0% 6%;
+        --card-foreground: 0 0% 100%;
+        --border: 0 0% 100%;
+        --muted-foreground: 0 0% 88%;
+        --primary: 0 100% 55%;
+        --carbon-black: #000000;
+        --carbon-gray: #0A0A0A;
+        --carbon-hover: #141414;
+        --carbon-line: #FFFFFF;
+    }
+    .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+    .text-small { font-size: 14px; }
+    .text-medium { font-size: 16px; }
+    .text-large { font-size: 19px; }
+}
+
+@layer base {
+    * { @apply border-border; }
+    html { color-scheme: dark; }
+    html:not(.dark) { color-scheme: light; }
+    body {
+        @apply bg-background text-foreground font-body antialiased;
+        margin: 0;
+    }
+    html.dark body {
+        background-image:
+            radial-gradient(1200px 500px at -10% -20%, rgba(225,6,0,0.06), transparent 60%),
+            radial-gradient(900px 500px at 110% 0%, rgba(0,210,106,0.04), transparent 60%);
+    }
+    html:not(.dark) body {
+        background-image:
+            radial-gradient(1200px 500px at -10% -20%, rgba(225,6,0,0.05), transparent 60%),
+            radial-gradient(900px 500px at 110% 0%, rgba(0,210,106,0.05), transparent 60%);
+    }
+    ::selection { background: #E10600; color: #fff; }
+}
+
+@layer components {
+    .tv-gradient {
+        background-image: linear-gradient(90deg, #E10600 0%, #FF1E18 40%, #6BD86A 70%, #00D26A 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    .checkered-bg {
+        background-image:
+            linear-gradient(45deg, rgba(128,128,128,0.08) 25%, transparent 25%),
+            linear-gradient(-45deg, rgba(128,128,128,0.08) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.08) 75%),
+            linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.08) 75%);
+        background-size: 24px 24px;
+        background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+    .carbon-texture {
+        background-image:
+            repeating-linear-gradient(45deg, rgba(128,128,128,0.04) 0 2px, transparent 2px 4px),
+            repeating-linear-gradient(-45deg, rgba(128,128,128,0.04) 0 2px, transparent 2px 4px);
+    }
+    html.dark .carbon-texture {
+        background-image:
+            repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 2px, transparent 2px 4px),
+            repeating-linear-gradient(-45deg, rgba(255,255,255,0.02) 0 2px, transparent 2px 4px);
+    }
+    .stripe-red {
+        background-image: repeating-linear-gradient(90deg, #E10600 0 6px, transparent 6px 12px);
+    }
+}
