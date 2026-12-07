@@ -1,21 +1,43 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Move, ZoomIn, RotateCcw } from "lucide-react";
 
 export default function ImagePositionPicker({ imageUrl, position = "50% 50%", zoom = 100, onChange, aspect = "aspect-[16/7]" }) {
     const [dragging, setDragging] = useState(false);
     const boxRef = useRef(null);
+    const dragStartRef = useRef({ clientX: 0, clientY: 0, startX: 50, startY: 50 });
 
     const [xStr, yStr] = (position || "50% 50%").split(" ");
     const x = parseFloat(xStr) || 50;
     const y = parseFloat(yStr) || 50;
     const scale = (Number(zoom) || 100) / 100;
 
-    const updateFromPointer = (clientX, clientY) => {
-        if (!boxRef.current) return;
-        const rect = boxRef.current.getBoundingClientRect();
-        const nextX = Math.max(0, Math.min(100, Math.round(((clientX - rect.left) / rect.width) * 100)));
-        const nextY = Math.max(0, Math.min(100, Math.round(((clientY - rect.top) / rect.height) * 100)));
-        onChange({ position: `${nextX}% ${nextY}%`, zoom });
+    useEffect(() => {
+        if (!dragging) return;
+
+        const handleMouseMove = (e) => {
+            if (!boxRef.current) return;
+            const rect = boxRef.current.getBoundingClientRect();
+            const deltaX = ((e.clientX - dragStartRef.current.clientX) / rect.width) * 100;
+            const deltaY = ((e.clientY - dragStartRef.current.clientY) / rect.height) * 100;
+            const nextX = Math.max(0, Math.min(100, Math.round(dragStartRef.current.startX - deltaX)));
+            const nextY = Math.max(0, Math.min(100, Math.round(dragStartRef.current.startY - deltaY)));
+            onChange({ position: `${nextX}% ${nextY}%`, zoom });
+        };
+
+        const handleMouseUp = () => setDragging(false);
+
+        window.addEventListener("mousemove", handleMouseMove);
+        window.addEventListener("mouseup", handleMouseUp);
+        return () => {
+            window.removeEventListener("mousemove", handleMouseMove);
+            window.removeEventListener("mouseup", handleMouseUp);
+        };
+    }, [dragging, zoom, onChange]);
+
+    const startDrag = (e) => {
+        e.preventDefault();
+        dragStartRef.current = { clientX: e.clientX, clientY: e.clientY, startX: x, startY: y };
+        setDragging(true);
     };
 
     if (!imageUrl) return null;
@@ -23,7 +45,7 @@ export default function ImagePositionPicker({ imageUrl, position = "50% 50%", zo
     return (
         <div className="mt-2 p-3 border border-border bg-carbon-black space-y-2.5">
             <div className="flex items-center justify-between text-[11px] font-heading uppercase tracking-widest text-muted-foreground">
-                <span className="flex items-center gap-1.5"><Move className="w-3.5 h-3.5 text-racing-red" /> Drag image to frame focal point</span>
+                <span className="flex items-center gap-1.5"><Move className="w-3.5 h-3.5 text-racing-red" /> Drag anywhere on image to pan smoothly</span>
                 <button
                     type="button"
                     onClick={() => onChange({ position: "50% 50%", zoom: 100 })}
@@ -35,10 +57,7 @@ export default function ImagePositionPicker({ imageUrl, position = "50% 50%", zo
 
             <div
                 ref={boxRef}
-                onMouseDown={(e) => { setDragging(true); updateFromPointer(e.clientX, e.clientY); }}
-                onMouseMove={(e) => { if (dragging) updateFromPointer(e.clientX, e.clientY); }}
-                onMouseUp={() => setDragging(false)}
-                onMouseLeave={() => setDragging(false)}
+                onMouseDown={startDrag}
                 className={`relative w-full ${aspect} overflow-hidden border border-border cursor-grab active:cursor-grabbing select-none bg-carbon-gray`}
             >
                 <img
