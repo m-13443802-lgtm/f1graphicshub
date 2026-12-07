@@ -19,8 +19,8 @@ export default function ImagePositionPicker({ imageUrl, position = "50% 50%", zo
             const rect = boxRef.current.getBoundingClientRect();
             const deltaX = ((e.clientX - dragStartRef.current.clientX) / rect.width) * 100;
             const deltaY = ((e.clientY - dragStartRef.current.clientY) / rect.height) * 100;
-            const nextX = Math.max(0, Math.min(100, Math.round(dragStartRef.current.startX - deltaX)));
-            const nextY = Math.max(0, Math.min(100, Math.round(dragStartRef.current.startY - deltaY)));
+            const nextX = Math.max(0, Math.min(100, Math.round(dragStartRef.current.startX + deltaX)));
+            const nextY = Math.max(0, Math.min(100, Math.round(dragStartRef.current.startY + deltaY)));
             onChange({ position: `${nextX}% ${nextY}%`, zoom });
         };
 
@@ -45,7 +45,7 @@ export default function ImagePositionPicker({ imageUrl, position = "50% 50%", zo
     return (
         <div className="mt-2 p-3 border border-border bg-carbon-black space-y-2.5">
             <div className="flex items-center justify-between text-[11px] font-heading uppercase tracking-widest text-muted-foreground">
-                <span className="flex items-center gap-1.5"><Move className="w-3.5 h-3.5 text-racing-red" /> Drag anywhere on image to pan smoothly</span>
+                <span className="flex items-center gap-1.5"><Move className="w-3.5 h-3.5 text-racing-red" /> Drag anywhere to move focal point</span>
                 <button
                     type="button"
                     onClick={() => onChange({ position: "50% 50%", zoom: 100 })}
