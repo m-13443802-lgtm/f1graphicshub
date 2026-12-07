@@ -29,16 +29,16 @@ export default function Home() {
                     <img
                         src={site.hero_image_url}
                         alt=""
-                        className="w-full h-full object-cover opacity-30"
+                        className="w-full h-full object-cover object-center opacity-45 contrast-110"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-carbon-black via-carbon-black/80 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-carbon-black via-carbon-black/85 to-carbon-black/30" />
                 </div>
                 <div className="relative px-6 md:px-12 py-20 md:py-28 max-w-5xl">
                     <div className="flex items-center gap-2 mb-6 animate-slide-in-left">
                         <span className="stripe-red w-10 h-1" />
-                        <span className="font-heading uppercase text-xs tracking-[0.35em] text-racing-red font-bold">{site.hero_label}</span>
+                        <span className="font-heading uppercase text-xs tracking-[0.2em] text-racing-red font-bold">{site.hero_label}</span>
                     </div>
-                    <h1 className="font-heading font-black uppercase italic tracking-tighter text-5xl sm:text-6xl md:text-7xl lg:text-8xl leading-[0.9] animate-slide-in-left">
+                    <h1 className="font-heading font-black uppercase text-3xl sm:text-4xl md:text-5xl lg:text-6xl leading-tight animate-slide-in-left">
                         {site.hero_title_line1}<br />
                         <span className="text-racing-red">{site.hero_title_line2}</span><br />
                         {site.hero_title_line3}
@@ -71,8 +71,8 @@ export default function Home() {
                         <div key={label} className="px-6 md:px-10 py-8 flex items-center gap-4">
                             <Icon className="w-6 h-6 text-racing-red stroke-[1.5]" />
                             <div>
-                                <p className="font-heading font-black italic text-3xl md:text-4xl tracking-tight">{value}</p>
-                                <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-heading">{label}</p>
+                                <p className="font-heading font-black text-3xl md:text-4xl">{value}</p>
+                                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground font-heading">{label}</p>
                             </div>
                         </div>
                     ))}
@@ -82,10 +82,10 @@ export default function Home() {
             <section className="px-6 md:px-12 py-16">
                 <div className="flex items-end justify-between mb-8">
                     <div>
-                        <p className="font-heading uppercase text-xs tracking-[0.3em] text-racing-red mb-2 flex items-center gap-2">
+                        <p className="font-heading uppercase text-xs tracking-[0.2em] text-racing-red mb-2 flex items-center gap-2">
                             <Zap className="w-3.5 h-3.5" /> Featured Templates
                         </p>
-                        <h2 className="font-heading font-bold uppercase italic text-4xl md:text-5xl tracking-tight">Fresh off the grid</h2>
+                        <h2 className="font-heading font-bold uppercase text-3xl md:text-4xl">Fresh off the grid</h2>
                     </div>
                     <Link to="/templates" className="hidden md:inline-flex items-center gap-2 text-sm font-heading uppercase tracking-widest text-muted-foreground hover:text-racing-red transition-colors" data-testid="home-see-all">
                         See all <ArrowRight className="w-4 h-4" />
