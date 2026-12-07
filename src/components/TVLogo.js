@@ -1,17 +1,17 @@
 import { useSite } from "../contexts/SiteContext";
 
 const heightMap = {
-    "text-2xl": "h-7",
-    "text-3xl": "h-8",
-    "text-4xl": "h-10",
-    "text-5xl": "h-12",
-    "text-6xl": "h-14",
-    "text-7xl": "h-16",
+    "text-2xl": "h-10",
+    "text-3xl": "h-14",
+    "text-4xl": "h-16",
+    "text-5xl": "h-20",
+    "text-6xl": "h-24",
+    "text-7xl": "h-28",
 };
 
 export function TVLogo({ size = "text-4xl", showBrand = false }) {
     const { site } = useSite();
-    const imgHeight = heightMap[size] || "h-10";
+    const imgHeight = heightMap[size] || "h-14";
 
     return (
         <div className="flex items-center gap-3" data-testid="tv-logo">
