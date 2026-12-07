@@ -30,12 +30,12 @@ export default function Layout({ children }) {
 
     const SidebarInner = () => (
         <div className="flex flex-col h-full">
-            <div className="p-5 border-b border-border carbon-texture">
-                <Link to="/" className="flex items-center gap-2.5 min-w-0" onClick={() => setOpen(false)} data-testid="brand-link">
+            <div className="px-4 py-5 border-b border-border carbon-texture">
+                <Link to="/" className="flex items-center gap-2" onClick={() => setOpen(false)} data-testid="brand-link">
                     <TVLogo size="text-2xl" />
-                    <div className="min-w-0 leading-none">
-                        <p className="font-heading font-bold uppercase text-sm tracking-normal truncate">{site.brand_name}</p>
-                        <p className="text-[9px] uppercase tracking-[0.15em] text-muted-foreground mt-1 truncate">{site.tagline}</p>
+                    <div className="leading-none">
+                        <p className="font-heading font-bold uppercase text-[11px] tracking-tight">{site.brand_name}</p>
+                        <p className="text-[8px] uppercase tracking-[0.12em] text-muted-foreground mt-1">{site.tagline}</p>
                     </div>
                 </Link>
             </div>
@@ -116,7 +116,7 @@ export default function Layout({ children }) {
             <header className="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b border-border bg-carbon-black/90 backdrop-blur-md">
                 <Link to="/" className="flex items-center gap-2">
                     <TVLogo size="text-2xl" />
-                    <span className="font-heading font-bold uppercase text-sm tracking-normal">{site.brand_name}</span>
+                    <span className="font-heading font-bold uppercase text-xs tracking-tight">{site.brand_name}</span>
                 </Link>
                 <button
                     onClick={() => setOpen(!open)}
