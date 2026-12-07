@@ -9,12 +9,16 @@ import { Textarea } from "../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { Trash2, Upload, Save, BarChart3 } from "lucide-react";
+import ImagePositionPicker from "../components/ImagePositionPicker";
 
 const CATEGORIES = ["race-poster", "driver-graphic", "thumbnail", "intro", "other"];
 const FILE_TYPES = ["PSD", "AEP"];
 
 function TemplateForm({ onCreated }) {
-    const [f, setF] = useState({ title: "", description: "", category: "race-poster", file_type: "PSD", thumbnail_url: "", file_url: "" });
+    const [f, setF] = useState({
+        title: "", description: "", category: "race-poster", file_type: "PSD",
+        thumbnail_url: "", thumbnail_position: "50% 50%", thumbnail_zoom: 100, file_url: "",
+    });
     const [uploading, setUploading] = useState(false);
 
     const submit = async () => {
@@ -22,7 +26,7 @@ function TemplateForm({ onCreated }) {
         try {
             await api.post("/templates", f);
             toast.success("Template added");
-            setF({ title: "", description: "", category: "race-poster", file_type: "PSD", thumbnail_url: "", file_url: "" });
+            setF({ title: "", description: "", category: "race-poster", file_type: "PSD", thumbnail_url: "", thumbnail_position: "50% 50%", thumbnail_zoom: 100, file_url: "" });
             onCreated();
         } catch { toast.error("Create failed"); }
     };
@@ -43,7 +47,7 @@ function TemplateForm({ onCreated }) {
 
     return (
         <div className="space-y-4 border border-border p-6 bg-carbon-gray">
-            <h3 className="font-heading uppercase italic text-2xl tracking-tight">New Template</h3>
+            <h3 className="font-heading uppercase text-2xl tracking-tight">New Template</h3>
             <Input placeholder="Title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} data-testid="admin-template-title" className="rounded-none border-border bg-background" />
             <Textarea placeholder="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} data-testid="admin-template-desc" className="rounded-none border-border bg-background" />
             <div className="grid grid-cols-2 gap-3">
@@ -65,6 +69,13 @@ function TemplateForm({ onCreated }) {
                         <input type="file" accept="image/*" onChange={(e) => upload(e, "thumbnail_url")} className="hidden" data-testid="admin-thumb-upload" />
                     </label>
                 </div>
+                <ImagePositionPicker
+                    imageUrl={f.thumbnail_url}
+                    position={f.thumbnail_position}
+                    zoom={f.thumbnail_zoom}
+                    aspect="aspect-video"
+                    onChange={({ position, zoom }) => setF({ ...f, thumbnail_position: position, thumbnail_zoom: zoom })}
+                />
             </div>
             <div>
                 <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">File URL (PSD/AEP)</label>
@@ -92,7 +103,7 @@ function TutorialForm({ onCreated }) {
     };
     return (
         <div className="space-y-4 border border-border p-6 bg-carbon-gray">
-            <h3 className="font-heading uppercase italic text-2xl tracking-tight">New Tutorial</h3>
+            <h3 className="font-heading uppercase text-2xl tracking-tight">New Tutorial</h3>
             <Input placeholder="Title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} data-testid="admin-tut-title" className="rounded-none border-border bg-background" />
             <Input placeholder="Short description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} data-testid="admin-tut-desc" className="rounded-none border-border bg-background" />
             <Textarea placeholder="Body (markdown-ish)" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} data-testid="admin-tut-body" className="rounded-none border-border bg-background min-h-[160px]" />
@@ -109,119 +120,171 @@ function SiteForm({ onSaved }) {
     const EMPTY = {
         logo_text: "", logo_image_url: "", brand_name: "", tagline: "",
         hero_label: "", hero_title_line1: "", hero_title_line2: "", hero_title_line3: "",
-        hero_subtitle: "", hero_image_url: "",
+        hero_subtitle: "", hero_image_url: "", hero_image_position: "50% 80%", hero_image_zoom: 100,
         bio: "", journey: "",
-        description_heading_line1: "", description_heading_line2: "", description_image_url: "",
+        description_heading_line1: "", description_heading_line2: "",
+        description_image_url: "", description_image_position: "50% 50%", description_image_zoom: 100,
         custom_request_heading: "", custom_request_subtitle: "",
         footer_copyright: "", footer_subtitle: "",
         socials: { discord: "", twitter: "", instagram: "", youtube: "", tiktok: "" },
     };
     const [f, setF] = useState(EMPTY);
-    useEffect(() => { api.get("/site").then(({ data }) => setF({ ...EMPTY, ...data, socials: { ...EMPTY.socials, ...(data.socials || {}) } })); }, []);
+    const [uploading, setUploading] = useState(false);
 
-    const set = (k, v) => setF({ ...f, [k]: v });
-    const setSocial = (k, v) => setF({ ...f, socials: { ...f.socials, [k]: v } });
+    useEffect(() => {
+        api.get("/site").then(({ data }) => setF({ ...EMPTY, ...data, socials: { ...EMPTY.socials, ...(data.socials || {}) } }));
+    }, []);
 
-    const uploadImage = async (field, file) => {
+    const set = (k, v) => setF((prev) => ({ ...prev, [k]: v }));
+    const setSocial = (k, v) => setF((prev) => ({ ...prev, socials: { ...prev.socials, [k]: v } }));
+
+    const upload = async (e, field) => {
+        const file = e.target.files?.[0];
         if (!file) return;
+        setUploading(true);
         const fd = new FormData();
         fd.append("file", file);
         try {
             const { data } = await api.post("/upload", fd);
             set(field, data.url);
-            toast.success("Uploaded");
+            toast.success("Image uploaded");
         } catch { toast.error("Upload failed"); }
+        setUploading(false);
     };
 
     const save = async () => {
-        try { await api.patch("/site", f); toast.success("Site content saved"); onSaved && onSaved(); }
-        catch { toast.error("Save failed"); }
+        try {
+            await api.put("/site", f);
+            toast.success("Site content saved");
+            onSaved();
+        } catch { toast.error("Save failed"); }
     };
 
-    const field = (key, label, { textarea = false, rows = 3 } = {}) => (
-        <div key={key}>
-            <label className="text-[10px] font-heading uppercase tracking-[0.25em] text-muted-foreground block mb-1">{label}</label>
-            {textarea ? (
-                <Textarea value={f[key] || ""} onChange={(e) => set(key, e.target.value)} rows={rows} data-testid={`site-${key}`} className="rounded-none border-border bg-background" />
-            ) : (
-                <Input value={f[key] || ""} onChange={(e) => set(key, e.target.value)} data-testid={`site-${key}`} className="rounded-none border-border bg-background" />
-            )}
-        </div>
-    );
-
-    const imageField = (key, label) => (
-        <div key={key}>
-            <label className="text-[10px] font-heading uppercase tracking-[0.25em] text-muted-foreground block mb-1">{label}</label>
-            <div className="flex gap-2">
-                <Input value={f[key] || ""} onChange={(e) => set(key, e.target.value)} placeholder="https://... or upload" data-testid={`site-${key}`} className="rounded-none border-border bg-background" />
-                <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center">
-                    <Upload className="w-4 h-4" />
-                    <input type="file" accept="image/*" onChange={(e) => uploadImage(key, e.target.files?.[0])} className="hidden" data-testid={`site-${key}-upload`} />
-                </label>
-            </div>
-            {f[key] && <img src={f[key]} alt="" className="mt-2 h-24 border border-border object-cover" />}
-        </div>
-    );
-
     return (
-        <div className="space-y-6">
-            <section className="border border-border bg-carbon-gray p-6 space-y-3">
-                <h3 className="font-heading uppercase italic text-xl tracking-tight text-racing-red">Branding</h3>
-                <div className="grid md:grid-cols-3 gap-3">
-                    {field("logo_text", "Logo text (gradient fallback)")}
-                    {field("brand_name", "Brand name")}
-                    {field("tagline", "Tagline / subtitle")}
+        <div className="space-y-6 border border-border p-6 bg-carbon-gray">
+            <h3 className="font-heading uppercase text-2xl tracking-tight">Branding & Hero</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Brand Name</label>
+                    <Input value={f.brand_name} onChange={(e) => set("brand_name", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
                 </div>
-                {imageField("logo_image_url", "Logo image (overrides text — PNG with transparent bg recommended)")}
-                <p className="text-[11px] text-muted-foreground">Paste a URL or upload a PNG/SVG. Your logo replaces the TV gradient everywhere. Leave empty to use the text logo.</p>
-            </section>
-
-            <section className="border border-border bg-carbon-gray p-6 space-y-3">
-                <h3 className="font-heading uppercase italic text-xl tracking-tight text-racing-red">Home Hero</h3>
-                {field("hero_label", "Small red label above heading")}
-                <div className="grid md:grid-cols-3 gap-3">
-                    {field("hero_title_line1", "Title line 1")}
-                    {field("hero_title_line2", "Title line 2 (red)")}
-                    {field("hero_title_line3", "Title line 3")}
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Tagline</label>
+                    <Input value={f.tagline} onChange={(e) => set("tagline", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
                 </div>
-                {field("hero_subtitle", "Hero subtitle paragraph", { textarea: true, rows: 3 })}
-                {imageField("hero_image_url", "Hero background image")}
-            </section>
-
-            <section className="border border-border bg-carbon-gray p-6 space-y-3">
-                <h3 className="font-heading uppercase italic text-xl tracking-tight text-racing-red">Description Page</h3>
-                <div className="grid md:grid-cols-2 gap-3">
-                    {field("description_heading_line1", "Heading line 1")}
-                    {field("description_heading_line2", "Heading line 2 (gradient)")}
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Logo Text (Fallback)</label>
+                    <Input value={f.logo_text} onChange={(e) => set("logo_text", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
                 </div>
-                {imageField("description_image_url", "Description background image")}
-                {field("bio", "Bio", { textarea: true, rows: 4 })}
-                {field("journey", "Journey story", { textarea: true, rows: 7 })}
-            </section>
-
-            <section className="border border-border bg-carbon-gray p-6 space-y-3">
-                <h3 className="font-heading uppercase italic text-xl tracking-tight text-racing-red">Socials & Custom Requests</h3>
-                {field("custom_request_heading", "Custom request heading")}
-                {field("custom_request_subtitle", "Custom request subtitle")}
-                <div className="grid md:grid-cols-2 gap-3 pt-2">
-                    {["discord", "twitter", "instagram", "youtube", "tiktok"].map((k) => (
-                        <div key={k}>
-                            <label className="text-[10px] font-heading uppercase tracking-[0.25em] text-muted-foreground block mb-1">{k} URL</label>
-                            <Input value={f.socials[k] || ""} onChange={(e) => setSocial(k, e.target.value)} data-testid={`admin-social-${k}`} className="rounded-none border-border bg-background" />
-                        </div>
-                    ))}
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Logo Image URL</label>
+                    <div className="flex gap-2 mt-1">
+                        <Input value={f.logo_image_url} onChange={(e) => set("logo_image_url", e.target.value)} className="rounded-none border-border bg-background" />
+                        <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover">
+                            <Upload className="w-4 h-4" />
+                            <input type="file" accept="image/*" onChange={(e) => upload(e, "logo_image_url")} className="hidden" />
+                        </label>
+                    </div>
                 </div>
-            </section>
+            </div>
 
-            <section className="border border-border bg-carbon-gray p-6 space-y-3">
-                <h3 className="font-heading uppercase italic text-xl tracking-tight text-racing-red">Footer</h3>
-                <div className="grid md:grid-cols-2 gap-3">
-                    {field("footer_copyright", "Copyright line")}
-                    {field("footer_subtitle", "Footer subtitle")}
+            <div>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Hero Background Image (Drag & Zoom to Frame Car)</label>
+                <div className="flex gap-2 mt-1">
+                    <Input value={f.hero_image_url} onChange={(e) => set("hero_image_url", e.target.value)} className="rounded-none border-border bg-background" />
+                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover">
+                        <Upload className="w-4 h-4" />
+                        <input type="file" accept="image/*" onChange={(e) => upload(e, "hero_image_url")} className="hidden" />
+                    </label>
                 </div>
-            </section>
+                <ImagePositionPicker
+                    imageUrl={f.hero_image_url}
+                    position={f.hero_image_position}
+                    zoom={f.hero_image_zoom}
+                    aspect="aspect-[16/7]"
+                    onChange={({ position, zoom }) => setF((prev) => ({ ...prev, hero_image_position: position, hero_image_zoom: zoom }))}
+                />
+            </div>
 
-            <Button onClick={save} data-testid="admin-site-save" className="rounded-none bg-racing-red hover:bg-racing-red-hover text-white font-heading uppercase tracking-widest text-xs w-full md:w-auto px-10 py-6 shadow-glow-red">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Hero Label</label>
+                    <Input value={f.hero_label} onChange={(e) => set("hero_label", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Hero Title Line 1</label>
+                    <Input value={f.hero_title_line1} onChange={(e) => set("hero_title_line1", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Hero Title Line 2 (Red)</label>
+                    <Input value={f.hero_title_line2} onChange={(e) => set("hero_title_line2", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Hero Title Line 3</label>
+                    <Input value={f.hero_title_line3} onChange={(e) => set("hero_title_line3", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+            </div>
+            <div>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Hero Subtitle</label>
+                <Textarea value={f.hero_subtitle} onChange={(e) => set("hero_subtitle", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+            </div>
+
+            <h3 className="font-heading uppercase text-2xl tracking-tight pt-4 border-t border-border">About / Description Page</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Description Heading Line 1</label>
+                    <Input value={f.description_heading_line1} onChange={(e) => set("description_heading_line1", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Description Heading Line 2</label>
+                    <Input value={f.description_heading_line2} onChange={(e) => set("description_heading_line2", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+            </div>
+            <div>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Description Banner Image (Drag & Zoom to Frame)</label>
+                <div className="flex gap-2 mt-1">
+                    <Input value={f.description_image_url} onChange={(e) => set("description_image_url", e.target.value)} className="rounded-none border-border bg-background" />
+                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover">
+                        <Upload className="w-4 h-4" />
+                        <input type="file" accept="image/*" onChange={(e) => upload(e, "description_image_url")} className="hidden" />
+                    </label>
+                </div>
+                <ImagePositionPicker
+                    imageUrl={f.description_image_url}
+                    position={f.description_image_position}
+                    zoom={f.description_image_zoom}
+                    aspect="aspect-[16/7]"
+                    onChange={({ position, zoom }) => setF((prev) => ({ ...prev, description_image_position: position, description_image_zoom: zoom }))}
+                />
+            </div>
+            <div>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Short Bio</label>
+                <Textarea value={f.bio} onChange={(e) => set("bio", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+            </div>
+            <div>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Full Journey</label>
+                <Textarea value={f.journey} onChange={(e) => set("journey", e.target.value)} className="mt-1 rounded-none border-border bg-background min-h-[140px]" />
+            </div>
+
+            <h3 className="font-heading uppercase text-2xl tracking-tight pt-4 border-t border-border">Socials & Footer</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {["discord", "twitter", "instagram", "youtube", "tiktok"].map((s) => (
+                    <div key={s}>
+                        <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">{s}</label>
+                        <Input value={f.socials?.[s] || ""} onChange={(e) => setSocial(s, e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                    </div>
+                ))}
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Footer Copyright</label>
+                    <Input value={f.footer_copyright} onChange={(e) => set("footer_copyright", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Footer Subtitle</label>
+                    <Input value={f.footer_subtitle} onChange={(e) => set("footer_subtitle", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+            </div>
+
+            <Button onClick={save} disabled={uploading} className="rounded-none bg-racing-red hover:bg-racing-red-hover text-white font-heading uppercase tracking-widest text-xs">
                 <Save className="w-4 h-4 mr-2" /> Save All Content
             </Button>
         </div>
@@ -229,82 +292,85 @@ function SiteForm({ onSaved }) {
 }
 
 export default function Admin() {
-    const { user, loading } = useAuth();
-    const { reload: reloadSite } = useSite();
+    const { user } = useAuth();
+    const { reload } = useSite();
     const [templates, setTemplates] = useState([]);
     const [tutorials, setTutorials] = useState([]);
-    const [stats, setStats] = useState({});
 
-    const load = () => {
-        api.get("/templates").then(({ data }) => setTemplates(data));
-        api.get("/tutorials").then(({ data }) => setTutorials(data));
-        api.get("/admin/stats").then(({ data }) => setStats(data)).catch(() => {});
+    const loadAll = () => {
+        api.get("/templates").then(({ data }) => setTemplates(data)).catch(() => {});
+        api.get("/tutorials").then(({ data }) => setTutorials(data)).catch(() => {});
     };
-    useEffect(() => { if (user?.is_admin) load(); }, [user]);
+
+    useEffect(() => { loadAll(); }, []);
+
+    if (!user?.is_admin) {
+        return <div className="p-12 font-heading uppercase text-xl text-muted-foreground">Admin access required.</div>;
+    }
 
     const delTemplate = async (id) => {
-        if (!window.confirm("Delete this template?")) return;
-        await api.delete(`/templates/${id}`); load(); toast.success("Deleted");
-    };
-    const delTutorial = async (id) => {
-        if (!window.confirm("Delete this tutorial?")) return;
-        await api.delete(`/tutorials/${id}`); load(); toast.success("Deleted");
+        try { await api.delete(`/templates/${id}`); toast.success("Deleted"); loadAll(); }
+        catch { toast.error("Delete failed"); }
     };
 
-    if (loading) return <div className="px-6 py-16 text-muted-foreground">Loading...</div>;
-    if (!user) return <div className="px-6 py-16">Please sign in.</div>;
-    if (!user.is_admin) return <div className="px-6 py-16 text-muted-foreground">Access denied. Admin only.</div>;
+    const delTutorial = async (id) => {
+        try { await api.delete(`/tutorials/${id}`); toast.success("Deleted"); loadAll(); }
+        catch { toast.error("Delete failed"); }
+    };
 
     return (
-        <div className="px-6 md:px-12 py-12" data-testid="admin-page">
-            <p className="font-heading uppercase text-xs tracking-[0.3em] text-tv-green mb-2">Paddock Access</p>
-            <h1 className="font-heading font-black uppercase italic text-5xl md:text-6xl tracking-tighter mb-8">Admin</h1>
-
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-10">
-                {[["templates","Templates"],["tutorials","Tutorials"],["users","Users"],["downloads","Downloads"],["likes","Likes"],["comments","Comments"]].map(([k,l]) => (
-                    <div key={k} className="border border-border bg-carbon-gray p-4">
-                        <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground font-heading flex items-center gap-1"><BarChart3 className="w-3 h-3"/>{l}</p>
-                        <p className="font-heading font-black italic text-3xl mt-1">{stats[k] ?? 0}</p>
-                    </div>
-                ))}
+        <div className="px-6 md:px-12 py-12 max-w-5xl" data-testid="admin-page">
+            <div className="flex items-center gap-3 mb-8">
+                <BarChart3 className="w-6 h-6 text-racing-red" />
+                <h1 className="font-heading font-black uppercase text-3xl md:text-4xl">Admin Pit Wall</h1>
             </div>
 
-            <Tabs defaultValue="templates">
-                <TabsList className="rounded-none border border-border bg-carbon-gray p-1">
-                    <TabsTrigger value="templates" data-testid="admin-tab-templates" className="rounded-none font-heading uppercase text-xs tracking-widest data-[state=active]:bg-racing-red data-[state=active]:text-white">Templates</TabsTrigger>
-                    <TabsTrigger value="tutorials" data-testid="admin-tab-tutorials" className="rounded-none font-heading uppercase text-xs tracking-widest data-[state=active]:bg-racing-red data-[state=active]:text-white">Tutorials</TabsTrigger>
-                    <TabsTrigger value="site" data-testid="admin-tab-site" className="rounded-none font-heading uppercase text-xs tracking-widest data-[state=active]:bg-racing-red data-[state=active]:text-white">Content</TabsTrigger>
+            <Tabs defaultValue="content" className="space-y-6">
+                <TabsList className="rounded-none bg-carbon-gray border border-border">
+                    <TabsTrigger value="content" className="rounded-none font-heading uppercase text-xs tracking-widest">Site Content & Crop</TabsTrigger>
+                    <TabsTrigger value="templates" className="rounded-none font-heading uppercase text-xs tracking-widest">Templates ({templates.length})</TabsTrigger>
+                    <TabsTrigger value="tutorials" className="rounded-none font-heading uppercase text-xs tracking-widest">Tutorials ({tutorials.length})</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="templates" className="mt-6 space-y-6">
-                    <TemplateForm onCreated={load} />
-                    <div className="space-y-2">
+                <TabsContent value="content">
+                    <SiteForm onSaved={reload} />
+                </TabsContent>
+
+                <TabsContent value="templates" className="space-y-8">
+                    <TemplateForm onCreated={loadAll} />
+                    <div className="space-y-3">
+                        <h3 className="font-heading uppercase text-xl">Existing Templates</h3>
                         {templates.map((t) => (
-                            <div key={t.id} className="flex items-center gap-3 border border-border bg-carbon-gray p-3" data-testid={`admin-template-row-${t.id}`}>
-                                <img src={t.thumbnail_url} alt="" className="w-16 h-10 object-cover" />
-                                <div className="flex-1 min-w-0">
-                                    <p className="font-medium truncate">{t.title}</p>
-                                    <p className="text-xs text-muted-foreground">{t.category} · {t.file_type} · {t.downloads}dl · {t.likes}❤</p>
+                            <div key={t.id} className="flex items-center justify-between gap-4 border border-border p-4 bg-carbon-gray">
+                                <div className="flex items-center gap-4 min-w-0">
+                                    <img src={t.thumbnail_url} alt="" className="w-16 h-10 object-cover border border-border shrink-0" />
+                                    <div className="min-w-0">
+                                        <p className="font-heading font-bold uppercase text-sm truncate">{t.title}</p>
+                                        <p className="text-xs text-muted-foreground">{t.category} · {t.file_type}</p>
+                                    </div>
                                 </div>
-                                <Button variant="outline" size="sm" onClick={() => delTemplate(t.id)} className="rounded-none border-border hover:bg-racing-red hover:text-white" data-testid={`admin-del-template-${t.id}`}><Trash2 className="w-4 h-4" /></Button>
+                                <Button variant="outline" size="sm" onClick={() => delTemplate(t.id)} className="rounded-none border-border hover:bg-racing-red hover:text-white">
+                                    <Trash2 className="w-4 h-4" />
+                                </Button>
                             </div>
                         ))}
                     </div>
                 </TabsContent>
 
-                <TabsContent value="tutorials" className="mt-6 space-y-6">
-                    <TutorialForm onCreated={load} />
-                    <div className="space-y-2">
+                <TabsContent value="tutorials" className="space-y-8">
+                    <TutorialForm onCreated={loadAll} />
+                    <div className="space-y-3">
+                        <h3 className="font-heading uppercase text-xl">Existing Tutorials</h3>
                         {tutorials.map((t) => (
-                            <div key={t.id} className="flex items-center gap-3 border border-border bg-carbon-gray p-3">
-                                <div className="flex-1"><p className="font-medium">{t.title}</p><p className="text-xs text-muted-foreground line-clamp-1">{t.description}</p></div>
-                                <Button variant="outline" size="sm" onClick={() => delTutorial(t.id)} className="rounded-none border-border hover:bg-racing-red hover:text-white"><Trash2 className="w-4 h-4" /></Button>
+                            <div key={t.id} className="flex items-center justify-between gap-4 border border-border p-4 bg-carbon-gray">
+                                <p className="font-heading font-bold uppercase text-sm truncate">{t.title}</p>
+                                <Button variant="outline" size="sm" onClick={() => delTutorial(t.id)} className="rounded-none border-border hover:bg-racing-red hover:text-white">
+                                    <Trash2 className="w-4 h-4" />
+                                </Button>
                             </div>
                         ))}
                     </div>
                 </TabsContent>
-
-                <TabsContent value="site" className="mt-6"><SiteForm onSaved={reloadSite} /></TabsContent>
             </Tabs>
         </div>
     );
