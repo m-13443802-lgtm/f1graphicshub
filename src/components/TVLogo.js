@@ -1,27 +1,29 @@
 import { useSite } from "../contexts/SiteContext";
 
-const heightMap = {
-    "text-2xl": "h-10",
-    "text-3xl": "h-14",
-    "text-4xl": "h-16",
-    "text-5xl": "h-20",
-    "text-6xl": "h-24",
-    "text-7xl": "h-28",
+const sizeMap = {
+    "text-2xl": "h-10 w-16",
+    "text-3xl": "h-12 w-20",
+    "text-4xl": "h-14 w-24",
+    "text-5xl": "h-16 w-28",
+    "text-6xl": "h-20 w-36",
+    "text-7xl": "h-24 w-40",
 };
 
 export function TVLogo({ size = "text-4xl", showBrand = false }) {
     const { site } = useSite();
-    const imgHeight = heightMap[size] || "h-14";
+    const boxSize = sizeMap[size] || "h-12 w-20";
 
     return (
         <div className="flex items-center gap-3" data-testid="tv-logo">
             {site.logo_image_url ? (
-                <img
-                    src={site.logo_image_url}
-                    alt={site.brand_name || "Logo"}
-                    className={`${imgHeight} w-auto object-contain`}
-                    data-testid="tv-logo-image"
-                />
+                <div className={`${boxSize} flex items-center justify-center overflow-hidden flex-shrink-0`}>
+                    <img
+                        src={site.logo_image_url}
+                        alt={site.brand_name || "Logo"}
+                        className="w-full h-full object-contain scale-150"
+                        data-testid="tv-logo-image"
+                    />
+                </div>
             ) : (
                 <span
                     className={`font-heading font-black italic tracking-tighter tv-gradient ${size}`}
