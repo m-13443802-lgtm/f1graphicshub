@@ -61,7 +61,7 @@ export function AuthProvider({ children }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, login, logout, setUser }}>
+        <AuthContext.Provider value={{ user, loading, login, signInWithGoogle: login, logout, setUser }}>
             {children}
         </AuthContext.Provider>
     );
