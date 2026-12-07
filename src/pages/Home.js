@@ -22,16 +22,24 @@ export default function Home() {
         }).catch(() => {});
     }, []);
 
+    const heroPos = site.hero_image_position || "50% 80%";
+    const heroScale = (Number(site.hero_image_zoom) || 100) / 100;
+
     return (
         <div data-testid="home-page">
             <section className="relative overflow-hidden border-b border-border">
-                <div className="absolute inset-0">
+                <div className="absolute inset-0 overflow-hidden">
                     <img
                         src={site.hero_image_url}
                         alt=""
-                        className="w-full h-full object-cover object-center opacity-45 contrast-110"
+                        style={{
+                            objectPosition: heroPos,
+                            transform: `scale(${heroScale})`,
+                            transformOrigin: heroPos,
+                        }}
+                        className="w-full h-full object-cover opacity-55 contrast-110"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-carbon-black via-carbon-black/85 to-carbon-black/30" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-carbon-black via-carbon-black/80 to-transparent" />
                 </div>
                 <div className="relative px-6 md:px-12 py-20 md:py-28 max-w-5xl">
                     <div className="flex items-center gap-2 mb-6 animate-slide-in-left">
