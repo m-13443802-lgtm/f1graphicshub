@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import api from "../lib/api";
+import { supabase } from "../lib/supabase";
 import { useAuth } from "../contexts/AuthContext";
 import { useSite } from "../contexts/SiteContext";
 import { Button } from "../components/ui/button";
@@ -8,27 +9,60 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { Trash2, Upload, Save, BarChart3 } from "lucide-react";
+import { Trash2, Upload, Save, BarChart3, Pencil, X } from "lucide-react";
 import ImagePositionPicker from "../components/ImagePositionPicker";
 
 const CATEGORIES = ["race-poster", "driver-graphic", "thumbnail", "intro", "other"];
 const FILE_TYPES = ["PSD", "AEP"];
 
-function TemplateForm({ onCreated }) {
-    const [f, setF] = useState({
+function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
+    const EMPTY_TPL = {
         title: "", description: "", category: "race-poster", file_type: "PSD",
         thumbnail_url: "", thumbnail_position: "50% 50%", thumbnail_zoom: 100, file_url: "",
-    });
+    };
+    const [f, setF] = useState(EMPTY_TPL);
     const [uploading, setUploading] = useState(false);
+
+    useEffect(() => {
+        if (editingTemplate) {
+            setF({
+                ...EMPTY_TPL,
+                ...editingTemplate,
+                thumbnail_position: editingTemplate.thumbnail_position || "50% 50%",
+                thumbnail_zoom: editingTemplate.thumbnail_zoom || 100,
+            });
+        } else {
+            setF(EMPTY_TPL);
+        }
+    }, [editingTemplate]);
 
     const submit = async () => {
         if (!f.title || !f.thumbnail_url) { toast.error("Title & thumbnail required"); return; }
         try {
-            await api.post("/templates", f);
-            toast.success("Template added");
-            setF({ title: "", description: "", category: "race-poster", file_type: "PSD", thumbnail_url: "", thumbnail_position: "50% 50%", thumbnail_zoom: 100, file_url: "" });
-            onCreated();
-        } catch { toast.error("Create failed"); }
+            if (editingTemplate?.id) {
+                const { error } = await supabase
+                    .from("templates")
+                    .update({
+                        title: f.title,
+                        description: f.description,
+                        category: f.category,
+                        file_type: f.file_type,
+                        thumbnail_url: f.thumbnail_url,
+                        thumbnail_position: f.thumbnail_position,
+                        thumbnail_zoom: f.thumbnail_zoom,
+                        file_url: f.file_url,
+                    })
+                    .eq("id", editingTemplate.id);
+                if (error) throw error;
+                toast.success("Template updated!");
+                onCancelEdit();
+            } else {
+                await api.post("/templates", f);
+                toast.success("Template added");
+                setF(EMPTY_TPL);
+            }
+            onSaved();
+        } catch { toast.error("Save failed"); }
     };
 
     const upload = async (e, field) => {
@@ -39,7 +73,7 @@ function TemplateForm({ onCreated }) {
         fd.append("file", file);
         try {
             const { data } = await api.post("/upload", fd);
-            setF({ ...f, [field]: data.url });
+            setF((prev) => ({ ...prev, [field]: data.url }));
             toast.success("Uploaded");
         } catch { toast.error("Upload failed"); }
         setUploading(false);
@@ -47,7 +81,16 @@ function TemplateForm({ onCreated }) {
 
     return (
         <div className="space-y-4 border border-border p-6 bg-carbon-gray">
-            <h3 className="font-heading uppercase text-2xl tracking-tight">New Template</h3>
+            <div className="flex items-center justify-between">
+                <h3 className="font-heading uppercase text-2xl tracking-tight">
+                    {editingTemplate ? `Editing: ${editingTemplate.title}` : "New Template"}
+                </h3>
+                {editingTemplate && (
+                    <Button variant="outline" size="sm" onClick={onCancelEdit} className="rounded-none border-border text-xs font-heading uppercase">
+                        <X className="w-3.5 h-3.5 mr-1" /> Cancel Edit
+                    </Button>
+                )}
+            </div>
             <Input placeholder="Title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} data-testid="admin-template-title" className="rounded-none border-border bg-background" />
             <Textarea placeholder="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} data-testid="admin-template-desc" className="rounded-none border-border bg-background" />
             <div className="grid grid-cols-2 gap-3">
@@ -61,7 +104,7 @@ function TemplateForm({ onCreated }) {
                 </Select>
             </div>
             <div>
-                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail URL</label>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail URL (Drag & Zoom to Frame)</label>
                 <div className="flex gap-2 mt-1">
                     <Input placeholder="https://..." value={f.thumbnail_url} onChange={(e) => setF({ ...f, thumbnail_url: e.target.value })} data-testid="admin-thumb-url" className="rounded-none border-border bg-background" />
                     <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover">
@@ -74,7 +117,7 @@ function TemplateForm({ onCreated }) {
                     position={f.thumbnail_position}
                     zoom={f.thumbnail_zoom}
                     aspect="aspect-video"
-                    onChange={({ position, zoom }) => setF({ ...f, thumbnail_position: position, thumbnail_zoom: zoom })}
+                    onChange={({ position, zoom }) => setF((prev) => ({ ...prev, thumbnail_position: position, thumbnail_zoom: zoom }))}
                 />
             </div>
             <div>
@@ -88,7 +131,7 @@ function TemplateForm({ onCreated }) {
                 </div>
             </div>
             <Button onClick={submit} disabled={uploading} data-testid="admin-template-save" className="rounded-none bg-racing-red hover:bg-racing-red-hover text-white font-heading uppercase tracking-widest text-xs">
-                <Save className="w-4 h-4 mr-2" /> Save Template
+                <Save className="w-4 h-4 mr-2" /> {editingTemplate ? "Update Template" : "Save Template"}
             </Button>
         </div>
     );
@@ -155,6 +198,7 @@ function SiteForm({ onSaved }) {
     const save = async () => {
         try {
             await api.put("/site", f);
+            localStorage.setItem("f1hub_site_cache", JSON.stringify(f));
             toast.success("Site content saved");
             onSaved();
         } catch { toast.error("Save failed"); }
@@ -296,6 +340,7 @@ export default function Admin() {
     const { reload } = useSite();
     const [templates, setTemplates] = useState([]);
     const [tutorials, setTutorials] = useState([]);
+    const [editingTemplate, setEditingTemplate] = useState(null);
 
     const loadAll = () => {
         api.get("/templates").then(({ data }) => setTemplates(data)).catch(() => {});
@@ -337,21 +382,41 @@ export default function Admin() {
                 </TabsContent>
 
                 <TabsContent value="templates" className="space-y-8">
-                    <TemplateForm onCreated={loadAll} />
+                    <TemplateForm
+                        onCreated={loadAll}
+                        onSaved={loadAll}
+                        editingTemplate={editingTemplate}
+                        onCancelEdit={() => setEditingTemplate(null)}
+                    />
                     <div className="space-y-3">
-                        <h3 className="font-heading uppercase text-xl">Existing Templates</h3>
+                        <h3 className="font-heading uppercase text-xl">Existing Templates (Click Pencil to Edit & Crop)</h3>
                         {templates.map((t) => (
                             <div key={t.id} className="flex items-center justify-between gap-4 border border-border p-4 bg-carbon-gray">
                                 <div className="flex items-center gap-4 min-w-0">
-                                    <img src={t.thumbnail_url} alt="" className="w-16 h-10 object-cover border border-border shrink-0" />
+                                    <img
+                                        src={t.thumbnail_url}
+                                        alt=""
+                                        style={{ objectPosition: t.thumbnail_position || "50% 50%" }}
+                                        className="w-16 h-10 object-cover border border-border shrink-0"
+                                    />
                                     <div className="min-w-0">
                                         <p className="font-heading font-bold uppercase text-sm truncate">{t.title}</p>
                                         <p className="text-xs text-muted-foreground">{t.category} · {t.file_type}</p>
                                     </div>
                                 </div>
-                                <Button variant="outline" size="sm" onClick={() => delTemplate(t.id)} className="rounded-none border-border hover:bg-racing-red hover:text-white">
-                                    <Trash2 className="w-4 h-4" />
-                                </Button>
+                                <div className="flex items-center gap-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => { setEditingTemplate(t); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                                        className="rounded-none border-border hover:border-racing-red hover:text-racing-red"
+                                    >
+                                        <Pencil className="w-4 h-4" />
+                                    </Button>
+                                    <Button variant="outline" size="sm" onClick={() => delTemplate(t.id)} className="rounded-none border-border hover:bg-racing-red hover:text-white">
+                                        <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                </div>
                             </div>
                         ))}
                     </div>
