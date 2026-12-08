@@ -1,7 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 import { Move, ZoomIn, RotateCcw } from "lucide-react";
 
-export default function ImagePositionPicker({ imageUrl, position = "50% 50%", zoom = 100, onChange, aspect = "aspect-[16/7]" }) {
+export default function ImagePositionPicker({
+    imageUrl,
+    position = "50% 50%",
+    zoom = 100,
+    onChange,
+    aspect = "aspect-[16/7]",
+    blurSides = false,
+}) {
     const [dragging, setDragging] = useState(false);
     const boxRef = useRef(null);
     const dragStartRef = useRef({ clientX: 0, clientY: 0, startX: 50, startY: 50 });
@@ -45,7 +52,10 @@ export default function ImagePositionPicker({ imageUrl, position = "50% 50%", zo
     return (
         <div className="mt-2 p-3 border border-border bg-carbon-black space-y-2.5">
             <div className="flex items-center justify-between text-[11px] font-heading uppercase tracking-widest text-muted-foreground">
-                <span className="flex items-center gap-1.5"><Move className="w-3.5 h-3.5 text-racing-red" /> Drag anywhere to move focal point</span>
+                <span className="flex items-center gap-1.5">
+                    <Move className="w-3.5 h-3.5 text-racing-red" />
+                    {blurSides ? "Full-Height Blurred Sides Preview (Drag/Zoom Optional)" : "Drag anywhere to move focal point"}
+                </span>
                 <button
                     type="button"
                     onClick={() => onChange({ position: "50% 50%", zoom: 100 })}
@@ -58,23 +68,38 @@ export default function ImagePositionPicker({ imageUrl, position = "50% 50%", zo
             <div
                 ref={boxRef}
                 onMouseDown={startDrag}
-                className={`relative w-full ${aspect} overflow-hidden border border-border cursor-grab active:cursor-grabbing select-none bg-carbon-gray`}
+                className={`relative w-full ${aspect} overflow-hidden border border-border cursor-grab active:cursor-grabbing select-none bg-carbon-black`}
             >
-                <img
-                    src={imageUrl}
-                    alt="Preview"
-                    draggable={false}
+                {blurSides && (
+                    <img
+                        src={imageUrl}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl brightness-50 saturate-150 pointer-events-none"
+                    />
+                )}
+                <div
                     style={{
-                        objectPosition: `${x}% ${y}%`,
                         transform: `scale(${scale})`,
                         transformOrigin: `${x}% ${y}%`,
                     }}
-                    className="w-full h-full object-cover pointer-events-none"
-                />
-                <div
-                    style={{ left: `${x}%`, top: `${y}%` }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 border-racing-red bg-black/50 pointer-events-none"
-                />
+                    className="relative w-full h-full flex items-center justify-center pointer-events-none"
+                >
+                    <img
+                        src={imageUrl}
+                        alt="Preview"
+                        draggable={false}
+                        style={{ objectPosition: `${x}% ${y}%` }}
+                        className={`w-full h-full ${blurSides ? "object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)]" : "object-cover"} pointer-events-none`}
+                    />
+                </div>
+                {!blurSides && (
+                    <div
+                        style={{ left: `${x}%`, top: `${y}%` }}
+                        className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 border-racing-red bg-black/50 pointer-events-none"
+                    />
+                )}
             </div>
 
             <div className="flex items-center gap-3">
