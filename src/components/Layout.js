@@ -69,9 +69,9 @@ export default function Layout({ children }) {
                     <div className="space-y-2">
                         <div className="flex items-center gap-2.5">
                             {user.picture ? (
-                                <img src={user.picture} alt="" className="w-8 h-8 rounded-none border border-border object-cover" />
+                                <img src={user.picture} alt="" className="w-8 h-8 rounded-full border border-border object-cover" />
                             ) : (
-                                <div className="w-8 h-8 bg-racing-red flex items-center justify-center font-heading font-bold text-xs text-white">
+                                <div className="w-8 h-8 rounded-full bg-racing-red flex items-center justify-center font-heading font-bold text-xs text-white">
                                     {user.name?.[0] || "U"}
                                 </div>
                             )}
