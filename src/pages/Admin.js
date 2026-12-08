@@ -9,7 +9,7 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { Trash2, Upload, Save, BarChart3, Pencil, X, FileArchive } from "lucide-react";
+import { Trash2, Upload, Save, BarChart3, Pencil, X, FileArchive, Film } from "lucide-react";
 import ImagePositionPicker from "../components/ImagePositionPicker";
 
 const CATEGORIES = ["race-poster", "driver-graphic", "thumbnail", "intro", "other"];
@@ -19,7 +19,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
     const EMPTY_TPL = {
         title: "", description: "", category: "race-poster", file_type: "PSD",
         thumbnail_url: "", thumbnail_position: "50% 50%", thumbnail_zoom: 100,
-        file_url: "", files: [],
+        preview_video_url: "", file_url: "", files: [],
     };
     const [f, setF] = useState(EMPTY_TPL);
     const [uploading, setUploading] = useState(false);
@@ -36,6 +36,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                 ...editingTemplate,
                 thumbnail_position: editingTemplate.thumbnail_position || "50% 50%",
                 thumbnail_zoom: editingTemplate.thumbnail_zoom || 100,
+                preview_video_url: editingTemplate.preview_video_url || "",
                 files: existingFiles,
             });
         } else {
@@ -54,6 +55,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
             thumbnail_url: f.thumbnail_url,
             thumbnail_position: f.thumbnail_position,
             thumbnail_zoom: f.thumbnail_zoom,
+            preview_video_url: f.preview_video_url || "",
             file_url: primaryUrl,
             files: f.files,
         };
@@ -72,7 +74,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
         } catch { toast.error("Save failed"); }
     };
 
-    const uploadThumbnail = async (e) => {
+    const uploadSingle = async (e, field, label) => {
         const file = e.target.files?.[0];
         if (!file) return;
         setUploading(true);
@@ -80,8 +82,8 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
         fd.append("file", file);
         try {
             const { data } = await api.post("/upload", fd);
-            setF((prev) => ({ ...prev, thumbnail_url: data.url }));
-            toast.success("Thumbnail uploaded");
+            setF((prev) => ({ ...prev, [field]: data.url }));
+            toast.success(`${label} uploaded`);
         } catch { toast.error("Upload failed"); }
         setUploading(false);
     };
@@ -145,7 +147,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                     <Input placeholder="https://..." value={f.thumbnail_url} onChange={(e) => setF({ ...f, thumbnail_url: e.target.value })} data-testid="admin-thumb-url" className="rounded-none border-border bg-background" />
                     <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase">
                         <Upload className="w-4 h-4" /> Upload
-                        <input type="file" accept="image/*" onChange={uploadThumbnail} className="hidden" data-testid="admin-thumb-upload" />
+                        <input type="file" accept="image/*" onChange={(e) => uploadSingle(e, "thumbnail_url", "Thumbnail")} className="hidden" data-testid="admin-thumb-upload" />
                     </label>
                 </div>
                 <ImagePositionPicker
@@ -156,6 +158,40 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                     blurSides={true}
                     onChange={({ position, zoom }) => setF((prev) => ({ ...prev, thumbnail_position: position, thumbnail_zoom: zoom }))}
                 />
+            </div>
+
+            <div>
+                <div className="flex items-center justify-between">
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                        <Film className="w-3.5 h-3.5 text-racing-red" /> Preview Video (Optional MP4 / WebM / MOV)
+                    </label>
+                    {f.preview_video_url && (
+                        <button
+                            type="button"
+                            onClick={() => setF((prev) => ({ ...prev, preview_video_url: "" }))}
+                            className="text-[11px] font-heading uppercase text-muted-foreground hover:text-racing-red"
+                        >
+                            Remove Video
+                        </button>
+                    )}
+                </div>
+                <div className="flex gap-2 mt-1">
+                    <Input
+                        placeholder="https://... (or click Upload to attach preview video)"
+                        value={f.preview_video_url}
+                        onChange={(e) => setF({ ...f, preview_video_url: e.target.value })}
+                        className="rounded-none border-border bg-background"
+                    />
+                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase shrink-0">
+                        <Upload className="w-4 h-4" /> Upload
+                        <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*" onChange={(e) => uploadSingle(e, "preview_video_url", "Preview video")} className="hidden" />
+                    </label>
+                </div>
+                {f.preview_video_url && (
+                    <div className="mt-2 border border-border bg-black">
+                        <video src={f.preview_video_url} controls muted loop playsInline className="w-full max-h-64 object-contain" />
+                    </div>
+                )}
             </div>
 
             <div className="space-y-2">
@@ -467,6 +503,7 @@ export default function Admin() {
                                         <p className="font-heading font-bold uppercase text-sm truncate">{t.title}</p>
                                         <p className="text-xs text-muted-foreground">
                                             {t.category} · {t.file_type} · {Array.isArray(t.files) && t.files.length > 0 ? `${t.files.length} file(s)` : "1 file"}
+                                            {t.preview_video_url ? " · Video" : ""}
                                         </p>
                                     </div>
                                 </div>
