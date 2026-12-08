@@ -9,27 +9,34 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { Trash2, Upload, Save, BarChart3, Pencil, X } from "lucide-react";
+import { Trash2, Upload, Save, BarChart3, Pencil, X, FileArchive } from "lucide-react";
 import ImagePositionPicker from "../components/ImagePositionPicker";
 
 const CATEGORIES = ["race-poster", "driver-graphic", "thumbnail", "intro", "other"];
-const FILE_TYPES = ["PSD", "AEP"];
+const FILE_TYPES = ["PSD", "AEP", "BOTH"];
 
 function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
     const EMPTY_TPL = {
         title: "", description: "", category: "race-poster", file_type: "PSD",
-        thumbnail_url: "", thumbnail_position: "50% 50%", thumbnail_zoom: 100, file_url: "",
+        thumbnail_url: "", thumbnail_position: "50% 50%", thumbnail_zoom: 100,
+        file_url: "", files: [],
     };
     const [f, setF] = useState(EMPTY_TPL);
     const [uploading, setUploading] = useState(false);
 
     useEffect(() => {
         if (editingTemplate) {
+            const existingFiles = Array.isArray(editingTemplate.files) && editingTemplate.files.length > 0
+                ? editingTemplate.files
+                : editingTemplate.file_url
+                    ? [{ name: `${editingTemplate.title}.${(editingTemplate.file_type || "zip").toLowerCase()}`, url: editingTemplate.file_url }]
+                    : [];
             setF({
                 ...EMPTY_TPL,
                 ...editingTemplate,
                 thumbnail_position: editingTemplate.thumbnail_position || "50% 50%",
                 thumbnail_zoom: editingTemplate.thumbnail_zoom || 100,
+                files: existingFiles,
             });
         } else {
             setF(EMPTY_TPL);
@@ -38,26 +45,26 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
 
     const submit = async () => {
         if (!f.title || !f.thumbnail_url) { toast.error("Title & thumbnail required"); return; }
+        const primaryUrl = f.files[0]?.url || f.file_url || "";
+        const payload = {
+            title: f.title,
+            description: f.description,
+            category: f.category,
+            file_type: f.file_type,
+            thumbnail_url: f.thumbnail_url,
+            thumbnail_position: f.thumbnail_position,
+            thumbnail_zoom: f.thumbnail_zoom,
+            file_url: primaryUrl,
+            files: f.files,
+        };
         try {
             if (editingTemplate?.id) {
-                const { error } = await supabase
-                    .from("templates")
-                    .update({
-                        title: f.title,
-                        description: f.description,
-                        category: f.category,
-                        file_type: f.file_type,
-                        thumbnail_url: f.thumbnail_url,
-                        thumbnail_position: f.thumbnail_position,
-                        thumbnail_zoom: f.thumbnail_zoom,
-                        file_url: f.file_url,
-                    })
-                    .eq("id", editingTemplate.id);
+                const { error } = await supabase.from("templates").update(payload).eq("id", editingTemplate.id);
                 if (error) throw error;
                 toast.success("Template updated!");
                 onCancelEdit();
             } else {
-                await api.post("/templates", f);
+                await api.post("/templates", payload);
                 toast.success("Template added");
                 setF(EMPTY_TPL);
             }
@@ -65,7 +72,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
         } catch { toast.error("Save failed"); }
     };
 
-    const upload = async (e, field) => {
+    const uploadThumbnail = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         setUploading(true);
@@ -73,10 +80,39 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
         fd.append("file", file);
         try {
             const { data } = await api.post("/upload", fd);
-            setF((prev) => ({ ...prev, [field]: data.url }));
-            toast.success("Uploaded");
+            setF((prev) => ({ ...prev, thumbnail_url: data.url }));
+            toast.success("Thumbnail uploaded");
         } catch { toast.error("Upload failed"); }
         setUploading(false);
+    };
+
+    const uploadMultipleFiles = async (e) => {
+        const selected = Array.from(e.target.files || []);
+        if (!selected.length) return;
+        setUploading(true);
+        try {
+            const uploaded = [];
+            for (const file of selected) {
+                const fd = new FormData();
+                fd.append("file", file);
+                const { data } = await api.post("/upload", fd);
+                uploaded.push({ name: file.name, url: data.url });
+            }
+            setF((prev) => {
+                const nextFiles = [...prev.files, ...uploaded];
+                return { ...prev, files: nextFiles, file_url: nextFiles[0]?.url || prev.file_url };
+            });
+            toast.success(`Uploaded ${uploaded.length} file(s)`);
+        } catch { toast.error("File upload failed"); }
+        setUploading(false);
+        e.target.value = "";
+    };
+
+    const removeFile = (index) => {
+        setF((prev) => {
+            const nextFiles = prev.files.filter((_, i) => i !== index);
+            return { ...prev, files: nextFiles, file_url: nextFiles[0]?.url || "" };
+        });
     };
 
     return (
@@ -104,12 +140,12 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                 </Select>
             </div>
             <div>
-                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail URL (Drag & Zoom to Frame)</label>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail Image (Upload & Drag/Zoom to Frame)</label>
                 <div className="flex gap-2 mt-1">
                     <Input placeholder="https://..." value={f.thumbnail_url} onChange={(e) => setF({ ...f, thumbnail_url: e.target.value })} data-testid="admin-thumb-url" className="rounded-none border-border bg-background" />
-                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover">
-                        <Upload className="w-4 h-4" />
-                        <input type="file" accept="image/*" onChange={(e) => upload(e, "thumbnail_url")} className="hidden" data-testid="admin-thumb-upload" />
+                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase">
+                        <Upload className="w-4 h-4" /> Upload
+                        <input type="file" accept="image/*" onChange={uploadThumbnail} className="hidden" data-testid="admin-thumb-upload" />
                     </label>
                 </div>
                 <ImagePositionPicker
@@ -120,18 +156,46 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                     onChange={({ position, zoom }) => setF((prev) => ({ ...prev, thumbnail_position: position, thumbnail_zoom: zoom }))}
                 />
             </div>
-            <div>
-                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">File URL (PSD/AEP)</label>
-                <div className="flex gap-2 mt-1">
-                    <Input placeholder="https://..." value={f.file_url} onChange={(e) => setF({ ...f, file_url: e.target.value })} data-testid="admin-file-url" className="rounded-none border-border bg-background" />
-                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover">
-                        <Upload className="w-4 h-4" />
-                        <input type="file" onChange={(e) => upload(e, "file_url")} className="hidden" data-testid="admin-file-upload" />
+
+            <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">
+                        Template Files ({f.files.length} attached)
+                    </label>
+                    <label className="cursor-pointer border border-racing-red bg-racing-red/10 text-racing-red hover:bg-racing-red hover:text-white transition-colors px-3 py-1.5 flex items-center gap-1.5 text-xs font-heading uppercase tracking-widest">
+                        <Upload className="w-3.5 h-3.5" /> Add File(s)
+                        <input type="file" multiple onChange={uploadMultipleFiles} className="hidden" data-testid="admin-file-upload" />
                     </label>
                 </div>
+
+                {f.files.length > 0 ? (
+                    <div className="space-y-1.5 border border-border bg-background p-3">
+                        {f.files.map((fileItem, idx) => (
+                            <div key={idx} className="flex items-center justify-between gap-2 text-xs py-1.5 px-2 bg-carbon-gray border border-border">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <FileArchive className="w-4 h-4 text-racing-red shrink-0" />
+                                    <span className="font-mono truncate">{fileItem.name}</span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => removeFile(idx)}
+                                    className="text-muted-foreground hover:text-racing-red p-1"
+                                    title="Remove file"
+                                >
+                                    <X className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="text-xs text-muted-foreground border border-dashed border-border p-3">
+                        No files attached yet. Click "Add File(s)" to select one or multiple .PSD, .AEP, .ZIP, or .RAR files at once.
+                    </p>
+                )}
             </div>
+
             <Button onClick={submit} disabled={uploading} data-testid="admin-template-save" className="rounded-none bg-racing-red hover:bg-racing-red-hover text-white font-heading uppercase tracking-widest text-xs">
-                <Save className="w-4 h-4 mr-2" /> {editingTemplate ? "Update Template" : "Save Template"}
+                <Save className="w-4 h-4 mr-2" /> {uploading ? "Uploading..." : editingTemplate ? "Update Template" : "Save Template"}
             </Button>
         </div>
     );
@@ -383,13 +447,12 @@ export default function Admin() {
 
                 <TabsContent value="templates" className="space-y-8">
                     <TemplateForm
-                        onCreated={loadAll}
                         onSaved={loadAll}
                         editingTemplate={editingTemplate}
                         onCancelEdit={() => setEditingTemplate(null)}
                     />
                     <div className="space-y-3">
-                        <h3 className="font-heading uppercase text-xl">Existing Templates (Click Pencil to Edit & Crop)</h3>
+                        <h3 className="font-heading uppercase text-xl">Existing Templates (Click Pencil to Edit, Crop & Add Files)</h3>
                         {templates.map((t) => (
                             <div key={t.id} className="flex items-center justify-between gap-4 border border-border p-4 bg-carbon-gray">
                                 <div className="flex items-center gap-4 min-w-0">
@@ -401,7 +464,9 @@ export default function Admin() {
                                     />
                                     <div className="min-w-0">
                                         <p className="font-heading font-bold uppercase text-sm truncate">{t.title}</p>
-                                        <p className="text-xs text-muted-foreground">{t.category} · {t.file_type}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {t.category} · {t.file_type} · {Array.isArray(t.files) && t.files.length > 0 ? `${t.files.length} file(s)` : "1 file"}
+                                        </p>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
