@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Heart, Download, ArrowLeft, MessageCircle, AlertCircle, FileArchive, Film, Image as ImageIcon } from "lucide-react";
+import { Heart, Download, ArrowLeft, MessageCircle, AlertCircle, FileArchive, Film, Image as ImageIcon, LogIn, X, Lock } from "lucide-react";
 import { toast } from "sonner";
 import api from "../lib/api";
 import { Button } from "../components/ui/button";
@@ -16,6 +16,8 @@ export default function TemplateDetail() {
     const [comments, setComments] = useState([]);
     const [text, setText] = useState("");
     const [mediaMode, setMediaMode] = useState("video");
+    const [showAuthModal, setShowAuthModal] = useState(false);
+    const [authActionLabel, setAuthActionLabel] = useState("download this template");
 
     useEffect(() => {
         api.get(`/templates/${id}`).then(({ data }) => {
@@ -34,8 +36,16 @@ export default function TemplateDetail() {
             ? [{ name: `${t.title}.${(t.file_type || "zip").toLowerCase()}`, url: t.file_url }]
             : [];
 
+    const requireSignIn = (actionText) => {
+        setAuthActionLabel(actionText);
+        setShowAuthModal(true);
+    };
+
     const handleLike = async () => {
-        if (!user) { login(); return; }
+        if (!user) {
+            requireSignIn("like this template");
+            return;
+        }
         try {
             const { data } = await api.post(`/templates/${id}/like`);
             setLiked(data.liked);
@@ -44,7 +54,10 @@ export default function TemplateDetail() {
     };
 
     const handleDownloadSingle = async (targetUrl) => {
-        if (!user) { login(); return; }
+        if (!user) {
+            requireSignIn("download this template");
+            return;
+        }
         try {
             const { data } = await api.post(`/templates/${id}/download`);
             toast.success(data.credit_notice);
@@ -55,7 +68,10 @@ export default function TemplateDetail() {
     };
 
     const handleDownloadAll = async () => {
-        if (!user) { login(); return; }
+        if (!user) {
+            requireSignIn("download all template files");
+            return;
+        }
         try {
             const { data } = await api.post(`/templates/${id}/download`);
             toast.success(data.credit_notice);
@@ -69,7 +85,10 @@ export default function TemplateDetail() {
     };
 
     const handleComment = async () => {
-        if (!user) { login(); return; }
+        if (!user) {
+            requireSignIn("post a comment");
+            return;
+        }
         if (!text.trim()) return;
         try {
             const { data } = await api.post(`/templates/${id}/comments`, { text });
@@ -80,6 +99,60 @@ export default function TemplateDetail() {
 
     return (
         <div className="px-6 md:px-12 py-8" data-testid="template-detail-page">
+            {/* Sign-In Required Popup Modal */}
+            {showAuthModal && !user && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-up"
+                    onClick={() => setShowAuthModal(false)}
+                >
+                    <div
+                        className="relative w-full max-w-md border border-racing-red bg-carbon-gray p-6 md:p-8 shadow-glow-red space-y-5"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <button
+                            type="button"
+                            onClick={() => setShowAuthModal(false)}
+                            aria-label="Close"
+                            className="absolute top-4 right-4 p-1.5 text-muted-foreground hover:text-racing-red transition-colors"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+
+                        <div className="flex items-center gap-2 text-racing-red">
+                            <Lock className="w-4 h-4" />
+                            <span className="font-heading uppercase text-xs tracking-[0.25em] font-bold">Pit Wall Access Required</span>
+                        </div>
+
+                        <div>
+                            <h3 className="font-heading font-black uppercase text-2xl md:text-3xl leading-tight">
+                                Sign in to continue
+                            </h3>
+                            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+                                You need a free account to <span className="text-foreground font-medium">{authActionLabel}</span>. Sign in with Google in one click — it takes 2 seconds!
+                            </p>
+                        </div>
+
+                        <div className="pt-2 space-y-2.5">
+                            <Button
+                                onClick={login}
+                                data-testid="modal-google-signin-btn"
+                                className="w-full rounded-none bg-racing-red hover:bg-racing-red-hover text-white font-heading uppercase tracking-widest text-xs py-6 shadow-glow-red"
+                            >
+                                <LogIn className="w-4 h-4 mr-2" /> Sign in with Google
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowAuthModal(false)}
+                                className="w-full rounded-none border-border text-xs font-heading uppercase tracking-widest text-muted-foreground hover:text-foreground"
+                            >
+                                Maybe Later
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <button onClick={() => navigate(-1)} data-testid="back-btn" className="flex items-center gap-2 text-xs font-heading uppercase tracking-widest text-muted-foreground hover:text-racing-red mb-6">
                 <ArrowLeft className="w-4 h-4" /> Back
             </button>
