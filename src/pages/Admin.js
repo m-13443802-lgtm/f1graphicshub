@@ -144,4 +144,4 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
             <div>
                 <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail Image (Full-Height With Blurred Sides)</label>
                 <div className="flex gap-2 mt-1">
-                    <Input placeholder="https://..." value={f.thumbnail_url} onChange={(e) => setF({ ...f, thumbnail_url: e.target.value })} data-testid="admin-thumb-url
+                    <Input placeholder="https://..." value={f.thumbnail_url} onChange={(e) => setF({ ...f, thumbnail_url: e.target.value })} data-testid="admin-thumb-url"
