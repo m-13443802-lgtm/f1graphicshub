@@ -108,12 +108,12 @@ export default function Layout({ children }) {
     );
 
     return (
-        <div className="min-h-screen flex flex-col md:flex-row bg-background text-foreground">
-            <aside className="hidden md:block w-64 shrink-0 border-r border-border bg-carbon-gray/60 sticky top-0 h-screen overflow-y-auto">
+        <div className="min-h-screen flex flex-col md:flex-row bg-transparent text-foreground">
+            <aside className="hidden md:block w-64 shrink-0 border-r border-border bg-carbon-gray/75 backdrop-blur-sm sticky top-0 h-screen overflow-y-auto">
                 <SidebarInner />
             </aside>
 
-            <header className="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b border-border bg-carbon-black/90 backdrop-blur-md">
+            <header className="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b border-border bg-carbon-black/85 backdrop-blur-md">
                 <Link to="/" className="flex items-center gap-2">
                     <TVLogo size="text-2xl" />
                     <span className="font-heading font-bold uppercase text-xs tracking-tight">{site.brand_name}</span>
@@ -129,14 +129,14 @@ export default function Layout({ children }) {
             </header>
 
             {open && (
-                <div className="md:hidden fixed inset-0 z-30 bg-carbon-black pt-14 overflow-y-auto">
+                <div className="md:hidden fixed inset-0 z-30 bg-carbon-black/95 backdrop-blur-md pt-14 overflow-y-auto">
                     <SidebarInner />
                 </div>
             )}
 
-            <main className="flex-1 min-w-0 flex flex-col">
+            <main className="flex-1 min-w-0 flex flex-col bg-transparent">
                 <div className="flex-1">{children}</div>
-                <footer className="border-t border-border px-6 md:px-12 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-muted-foreground">
+                <footer className="border-t border-border bg-carbon-black/75 backdrop-blur-sm px-6 md:px-12 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-muted-foreground">
                     <div className="flex items-center gap-3">
                         <TVLogo size="text-2xl" />
                         <span>{site.footer_copyright}</span>
