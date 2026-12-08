@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Heart, Download, ArrowLeft, MessageCircle, AlertCircle, FileArchive, Film, Image as ImageIcon, LogIn, X, Lock } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ export default function TemplateDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
     const { user, login } = useAuth();
+    const videoRef = useRef(null);
     const [t, setT] = useState(null);
     const [liked, setLiked] = useState(false);
     const [comments, setComments] = useState([]);
@@ -37,8 +38,18 @@ export default function TemplateDetail() {
             : [];
 
     const requireSignIn = (actionText) => {
+        if (videoRef.current && !videoRef.current.paused) {
+            videoRef.current.pause();
+        }
         setAuthActionLabel(actionText);
         setShowAuthModal(true);
+    };
+
+    const closeAuthModal = () => {
+        setShowAuthModal(false);
+        if (videoRef.current && mediaMode === "video") {
+            videoRef.current.play().catch(() => {});
+        }
     };
 
     const handleLike = async () => {
@@ -99,11 +110,11 @@ export default function TemplateDetail() {
 
     return (
         <div className="px-6 md:px-12 py-8" data-testid="template-detail-page">
-            {/* Sign-In Required Popup Modal */}
+            {/* Instant Sign-In Required Popup Modal */}
             {showAuthModal && !user && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-up"
-                    onClick={() => setShowAuthModal(false)}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+                    onClick={closeAuthModal}
                 >
                     <div
                         className="relative w-full max-w-md border border-racing-red bg-carbon-gray p-6 md:p-8 shadow-glow-red space-y-5"
@@ -111,7 +122,7 @@ export default function TemplateDetail() {
                     >
                         <button
                             type="button"
-                            onClick={() => setShowAuthModal(false)}
+                            onClick={closeAuthModal}
                             aria-label="Close"
                             className="absolute top-4 right-4 p-1.5 text-muted-foreground hover:text-racing-red transition-colors"
                         >
@@ -143,7 +154,7 @@ export default function TemplateDetail() {
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => setShowAuthModal(false)}
+                                onClick={closeAuthModal}
                                 className="w-full rounded-none border-border text-xs font-heading uppercase tracking-widest text-muted-foreground hover:text-foreground"
                             >
                                 Maybe Later
@@ -197,6 +208,7 @@ export default function TemplateDetail() {
                                     className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl brightness-50 saturate-150 pointer-events-none"
                                 />
                                 <video
+                                    ref={videoRef}
                                     src={t.preview_video_url}
                                     poster={t.thumbnail_url}
                                     autoPlay
