@@ -139,3 +139,66 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                 <Select value={f.file_type} onValueChange={(v) => setF({ ...f, file_type: v })}>
                     <SelectTrigger className="rounded-none border-border bg-background" data-testid="admin-template-filetype"><SelectValue /></SelectTrigger>
                     <SelectContent>{FILE_TYPES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+            </div>
+            <div>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail Image (Full-Height With Blurred Sides)</label>
+                <div className="flex gap-2 mt-1">
+                    <Input placeholder="https://..." value={f.thumbnail_url} onChange={(e) => setF({ ...f, thumbnail_url: e.target.value })} data-testid="admin-thumb-url" className="rounded-none border-border bg-background" />
+                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase">
+                        <Upload className="w-4 h-4" /> Upload
+                        <input type="file" accept="image/*" onChange={(e) => uploadSingle(e, "thumbnail_url", "Thumbnail")} className="hidden" data-testid="admin-thumb-upload" />
+                    </label>
+                </div>
+                <ImagePositionPicker
+                    imageUrl={f.thumbnail_url}
+                    position={f.thumbnail_position}
+                    zoom={f.thumbnail_zoom}
+                    aspect="aspect-[16/10]"
+                    blurSides={true}
+                    onChange={({ position, zoom }) => setF((prev) => ({ ...prev, thumbnail_position: position, thumbnail_zoom: zoom }))}
+                />
+            </div>
+
+            <div>
+                <div className="flex items-center justify-between">
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                        <Film className="w-3.5 h-3.5 text-racing-red" /> Preview Video (Optional MP4 / WebM / MOV)
+                    </label>
+                    {f.preview_video_url && (
+                        <button
+                            type="button"
+                            onClick={() => setF((prev) => ({ ...prev, preview_video_url: "" }))}
+                            className="text-[11px] font-heading uppercase text-muted-foreground hover:text-racing-red"
+                        >
+                            Remove Video
+                        </button>
+                    )}
+                </div>
+                <div className="flex gap-2 mt-1">
+                    <Input
+                        placeholder="https://... (or click Upload to attach preview video)"
+                        value={f.preview_video_url}
+                        onChange={(e) => setF({ ...f, preview_video_url: e.target.value })}
+                        className="rounded-none border-border bg-background"
+                    />
+                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase shrink-0">
+                        <Upload className="w-4 h-4" /> Upload
+                        <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*" onChange={(e) => uploadSingle(e, "preview_video_url", "Preview video")} className="hidden" />
+                    </label>
+                </div>
+                {f.preview_video_url && (
+                    <div className="mt-2 border border-border bg-black">
+                        <video src={f.preview_video_url} muted loop playsInline autoPlay className="w-full max-h-64 object-contain" />
+                    </div>
+                )}
+            </div>
+
+            <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">
+                        Template Files ({f.files.length} attached)
+                    </label>
+                    <label className="cursor-pointer border border-racing-red bg-racing-red/10 text-racing-red hover:bg-racing-red hover:text-white transition-colors px-3 py-1.5 flex items-center gap-1.5 text-xs font-heading uppercase tracking-widest">
+                        <Upload className="w-3.5 h-3.5" /> Add File(s)
+                        <input type="file" multiple onChange={uploadMultipleFiles} className="hidden" data-testid="admin-file-upload" />
