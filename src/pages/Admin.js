@@ -57,6 +57,7 @@ const EMPTY_SITE = {
   logo_image_url: "",
   brand_name: "",
   tagline: "",
+  background_video_url: "",
   hero_label: "",
   hero_title_line1: "",
   hero_title_line2: "",
@@ -172,6 +173,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
       toast.error("Upload failed");
     }
     setUploading(false);
+    e.target.value = "";
   };
 
   const uploadMultipleFiles = async (e) => {
@@ -499,6 +501,7 @@ function SiteForm({ onSaved }) {
       setF({
         ...EMPTY_SITE,
         ...data,
+        background_video_url: data?.background_video_url || "",
         focus_items: Array.isArray(data?.focus_items)
           ? data.focus_items
           : EMPTY_SITE.focus_items,
@@ -511,7 +514,7 @@ function SiteForm({ onSaved }) {
   const setSocial = (k, v) =>
     setF((prev) => ({ ...prev, socials: { ...prev.socials, [k]: v } }));
 
-  const upload = async (e, field) => {
+  const upload = async (e, field, label = "Media") => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
@@ -520,11 +523,12 @@ function SiteForm({ onSaved }) {
     try {
       const { data } = await api.post("/upload", fd);
       set(field, data.url);
-      toast.success("Image uploaded");
+      toast.success(`${label} uploaded`);
     } catch {
       toast.error("Upload failed");
     }
     setUploading(false);
+    e.target.value = "";
   };
 
   const save = async () => {
@@ -538,6 +542,7 @@ function SiteForm({ onSaved }) {
 
     const payload = {
       ...f,
+      background_video_url: (f.background_video_url || "").trim(),
       focus_items: cleanedFocus,
     };
 
@@ -601,12 +606,60 @@ function SiteForm({ onSaved }) {
               <input
                 type="file"
                 accept="image/*"
-                onChange={(e) => upload(e, "logo_image_url")}
+                onChange={(e) => upload(e, "logo_image_url", "Logo")}
                 className="hidden"
               />
             </label>
           </div>
         </div>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+            <Film className="w-3.5 h-3.5 text-racing-red" /> Site Background Video (MP4 / WebM / MOV)
+          </label>
+          {f.background_video_url && (
+            <button
+              type="button"
+              onClick={() => set("background_video_url", "")}
+              className="text-[11px] font-heading uppercase text-muted-foreground hover:text-racing-red"
+            >
+              Remove Video
+            </button>
+          )}
+        </div>
+        <div className="flex gap-2 mt-1">
+          <Input
+            placeholder="https://... (or upload a looping MP4/WebM background video)"
+            value={f.background_video_url || ""}
+            onChange={(e) => set("background_video_url", e.target.value)}
+            data-testid="admin-bg-video-url"
+            className="rounded-none border-border bg-background"
+          />
+          <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase shrink-0">
+            <Upload className="w-4 h-4" /> Upload
+            <input
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime,video/*"
+              onChange={(e) => upload(e, "background_video_url", "Background video")}
+              className="hidden"
+              data-testid="admin-bg-video-upload"
+            />
+          </label>
+        </div>
+        {f.background_video_url && (
+          <div className="mt-2 border border-border bg-black">
+            <video
+              src={f.background_video_url}
+              muted
+              loop
+              playsInline
+              autoPlay
+              className="w-full max-h-56 object-cover"
+            />
+          </div>
+        )}
       </div>
 
       <div>
@@ -624,7 +677,7 @@ function SiteForm({ onSaved }) {
             <input
               type="file"
               accept="image/*"
-              onChange={(e) => upload(e, "hero_image_url")}
+              onChange={(e) => upload(e, "hero_image_url", "Hero image")}
               className="hidden"
             />
           </label>
@@ -740,7 +793,7 @@ function SiteForm({ onSaved }) {
             <input
               type="file"
               accept="image/*"
-              onChange={(e) => upload(e, "description_image_url")}
+              onChange={(e) => upload(e, "description_image_url", "Description banner")}
               className="hidden"
             />
           </label>
