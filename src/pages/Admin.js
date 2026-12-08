@@ -67,6 +67,14 @@ const EMPTY_SITE = {
   hero_image_zoom: 100,
   bio: "",
   journey: "",
+  age: "13",
+  age_note: "Class of 2026. Still allowed to stay up for qualifying.",
+  focus_items: [
+    "Race posters & driver graphics",
+    "YouTube thumbnail packs",
+    "After Effects intro stings",
+    "Custom Discord commissions",
+  ],
   description_heading_line1: "",
   description_heading_line2: "",
   description_image_url: "",
@@ -491,7 +499,10 @@ function SiteForm({ onSaved }) {
       setF({
         ...EMPTY_SITE,
         ...data,
-        socials: { ...EMPTY_SITE.socials, ...(data.socials || {}) },
+        focus_items: Array.isArray(data?.focus_items)
+          ? data.focus_items
+          : EMPTY_SITE.focus_items,
+        socials: { ...EMPTY_SITE.socials, ...(data?.socials || {}) },
       })
     );
   }, []);
@@ -517,9 +528,22 @@ function SiteForm({ onSaved }) {
   };
 
   const save = async () => {
+    const cleanedFocus = (
+      Array.isArray(f.focus_items)
+        ? f.focus_items
+        : String(f.focus_items || "").split("\n")
+    )
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    const payload = {
+      ...f,
+      focus_items: cleanedFocus,
+    };
+
     try {
-      await api.put("/site", f);
-      localStorage.setItem("f1hub_site_cache", JSON.stringify(f));
+      await api.put("/site", payload);
+      localStorage.setItem("f1hub_site_cache", JSON.stringify(payload));
       toast.success("Site content saved");
       onSaved();
     } catch {
@@ -755,6 +779,49 @@ function SiteForm({ onSaved }) {
           value={f.journey}
           onChange={(e) => set("journey", e.target.value)}
           className="mt-1 rounded-none border-border bg-background min-h-[140px]"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">
+            Age
+          </label>
+          <Input
+            value={f.age || ""}
+            onChange={(e) => set("age", e.target.value)}
+            className="mt-1 rounded-none border-border bg-background"
+          />
+        </div>
+        <div>
+          <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">
+            Age Note
+          </label>
+          <Input
+            value={f.age_note || ""}
+            onChange={(e) => set("age_note", e.target.value)}
+            className="mt-1 rounded-none border-border bg-background"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">
+          Focus Items (One Per Line)
+        </label>
+        <Textarea
+          value={
+            Array.isArray(f.focus_items)
+              ? f.focus_items.join("\n")
+              : f.focus_items || ""
+          }
+          onChange={(e) =>
+            set(
+              "focus_items",
+              e.target.value.split("\n").map((line) => line.trimStart())
+            )
+          }
+          className="mt-1 rounded-none border-border bg-background min-h-[110px]"
         />
       </div>
 
