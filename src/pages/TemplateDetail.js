@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Heart, Download, ArrowLeft, MessageCircle, AlertCircle, FileArchive } from "lucide-react";
+import { Heart, Download, ArrowLeft, MessageCircle, AlertCircle, FileArchive, Film, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import api from "../lib/api";
 import { Button } from "../components/ui/button";
@@ -15,9 +15,13 @@ export default function TemplateDetail() {
     const [liked, setLiked] = useState(false);
     const [comments, setComments] = useState([]);
     const [text, setText] = useState("");
+    const [mediaMode, setMediaMode] = useState("video");
 
     useEffect(() => {
-        api.get(`/templates/${id}`).then(({ data }) => setT(data));
+        api.get(`/templates/${id}`).then(({ data }) => {
+            setT(data);
+            setMediaMode(data?.preview_video_url ? "video" : "image");
+        });
         api.get(`/templates/${id}/comments`).then(({ data }) => setComments(data));
         api.get(`/templates/${id}/liked`).then(({ data }) => setLiked(data.liked));
     }, [id]);
@@ -81,20 +85,66 @@ export default function TemplateDetail() {
             </button>
 
             <div className="grid lg:grid-cols-5 gap-8">
-                <div className="lg:col-span-3">
-                    <div className="border border-border overflow-hidden">
-                        <img
-                            src={t.thumbnail_url}
-                            alt={t.title}
-                            style={{ objectPosition: t.thumbnail_position || "50% 50%" }}
-                            className="w-full h-auto"
-                        />
+                <div className="lg:col-span-3 space-y-3">
+                    {t.preview_video_url && (
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setMediaMode("video")}
+                                className={`px-3 py-1.5 text-[11px] font-heading uppercase tracking-widest border flex items-center gap-1.5 transition-colors ${
+                                    mediaMode === "video"
+                                        ? "bg-racing-red border-racing-red text-white"
+                                        : "border-border bg-carbon-gray text-muted-foreground hover:text-foreground"
+                                }`}
+                            >
+                                <Film className="w-3.5 h-3.5" /> Motion Preview
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setMediaMode("image")}
+                                className={`px-3 py-1.5 text-[11px] font-heading uppercase tracking-widest border flex items-center gap-1.5 transition-colors ${
+                                    mediaMode === "image"
+                                        ? "bg-racing-red border-racing-red text-white"
+                                        : "border-border bg-carbon-gray text-muted-foreground hover:text-foreground"
+                                }`}
+                            >
+                                <ImageIcon className="w-3.5 h-3.5" /> Thumbnail
+                            </button>
+                        </div>
+                    )}
+
+                    <div className="border border-border overflow-hidden bg-black">
+                        {t.preview_video_url && mediaMode === "video" ? (
+                            <video
+                                src={t.preview_video_url}
+                                poster={t.thumbnail_url}
+                                controls
+                                autoPlay
+                                muted
+                                loop
+                                playsInline
+                                className="w-full h-auto max-h-[540px] object-contain mx-auto"
+                            />
+                        ) : (
+                            <img
+                                src={t.thumbnail_url}
+                                alt={t.title}
+                                style={{ objectPosition: t.thumbnail_position || "50% 50%" }}
+                                className="w-full h-auto"
+                            />
+                        )}
                     </div>
                 </div>
+
                 <div className="lg:col-span-2 space-y-6">
                     <div className="flex flex-wrap gap-2">
                         <span className={`px-2.5 py-1 text-[10px] font-heading font-bold uppercase tracking-[0.2em] ${t.file_type === "PSD" ? "bg-racing-red text-white" : "bg-tv-green text-black"}`}>{t.file_type}</span>
                         <span className="px-2.5 py-1 text-[10px] font-heading uppercase tracking-[0.2em] border border-border">{t.category.replace("-", " ")}</span>
+                        {t.preview_video_url && (
+                            <span className="px-2.5 py-1 text-[10px] font-heading uppercase tracking-[0.2em] border border-tv-green text-tv-green">
+                                Video Preview
+                            </span>
+                        )}
                         {attachedFiles.length > 1 && (
                             <span className="px-2.5 py-1 text-[10px] font-heading uppercase tracking-[0.2em] border border-racing-red text-racing-red">
                                 {attachedFiles.length} Files Included
