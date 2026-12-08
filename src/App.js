@@ -62,9 +62,8 @@ function BackgroundVideo() {
                 loop
                 muted
                 playsInline
-                className="w-full h-full object-cover opacity-45"
+                className="w-full h-full object-cover opacity-100"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-carbon-black/70 via-carbon-black/65 to-carbon-black/85" />
         </div>
     );
 }
