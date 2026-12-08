@@ -1,6 +1,8 @@
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
+import { supabase } from "@/lib/supabase";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { AccessibilityProvider } from "@/contexts/AccessibilityContext";
 import { SiteProvider } from "@/contexts/SiteContext";
@@ -14,10 +16,39 @@ import Tutorials from "@/pages/Tutorials";
 import TutorialDetail from "@/pages/TutorialDetail";
 import Admin from "@/pages/Admin";
 
+function getVisitorId() {
+    let id = localStorage.getItem("ta_visitor_id");
+    if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem("ta_visitor_id", id);
+    }
+    return id;
+}
+
+function VisitTracker() {
+    const { pathname } = useLocation();
+    const lastTrackedPath = useRef("");
+
+    useEffect(() => {
+        if (lastTrackedPath.current === pathname) return;
+        lastTrackedPath.current = pathname;
+
+        supabase.from("page_visits").insert([
+            {
+                path: pathname,
+                visitor_id: getVisitorId(),
+            },
+        ]);
+    }, [pathname]);
+
+    return null;
+}
+
 function App() {
     return (
         <div className="App">
             <BrowserRouter>
+                <VisitTracker />
                 <AccessibilityProvider>
                     <AuthProvider>
                         <SiteProvider>
