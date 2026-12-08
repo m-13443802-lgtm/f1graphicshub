@@ -20,23 +20,32 @@ export default function TemplateCard({ t, index = 0 }) {
             className="group block relative border border-border bg-carbon-gray overflow-hidden hover:border-racing-red hover:-translate-y-1 hover:shadow-glow-red transition-[transform,box-shadow,border-color] duration-300 animate-fade-up"
             style={{ animationDelay: `${index * 60}ms` }}
         >
-            <div className="relative aspect-[16/10] overflow-hidden bg-carbon-hover">
+            <div className="relative aspect-[16/10] overflow-hidden bg-carbon-black">
+                {/* Blurred mirror fill on left & right sides for 1:1 or vertical graphics */}
+                <img
+                    src={t.thumbnail_url}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl brightness-50 saturate-150 pointer-events-none"
+                />
+                {/* Sharp full-height image centered with zero top/bottom cutoff */}
                 <div
                     style={{
                         transform: `scale(${zoomScale})`,
                         transformOrigin: pos,
                     }}
-                    className="w-full h-full"
+                    className="relative w-full h-full flex items-center justify-center"
                 >
                     <img
                         src={t.thumbnail_url}
                         alt={t.title}
                         loading="lazy"
                         style={{ objectPosition: pos }}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                        className="w-full h-full object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)] group-hover:scale-[1.03] transition-transform duration-500"
                     />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-carbon-black via-carbon-black/30 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-carbon-black/80 via-transparent to-transparent pointer-events-none" />
                 <div className="absolute top-3 left-3 flex items-center gap-1.5">
                     <span className={`px-2.5 py-1 text-[10px] font-heading font-bold uppercase tracking-[0.2em] ${badgeColor}`}>
                         <FileType className="w-3 h-3 inline mr-1 -mt-0.5" />
