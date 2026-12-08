@@ -9,7 +9,7 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { Trash2, Upload, Save, BarChart3, Pencil, X, FileArchive, Film } from "lucide-react";
+import { Trash2, Upload, Save, BarChart3, Pencil, X, FileArchive, Film, ExternalLink } from "lucide-react";
 import ImagePositionPicker from "../components/ImagePositionPicker";
 
 const CATEGORIES = ["race-poster", "driver-graphic", "thumbnail", "intro", "other"];
@@ -189,7 +189,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                 </div>
                 {f.preview_video_url && (
                     <div className="mt-2 border border-border bg-black">
-                        <video src={f.preview_video_url} controls muted loop playsInline className="w-full max-h-64 object-contain" />
+                        <video src={f.preview_video_url} muted loop playsInline autoPlay className="w-full max-h-64 object-contain" />
                     </div>
                 )}
             </div>
@@ -420,6 +420,14 @@ function SiteForm({ onSaved }) {
                     </div>
                 ))}
                 <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Custom Request Heading</label>
+                    <Input value={f.custom_request_heading} onChange={(e) => set("custom_request_heading", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+                <div>
+                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Custom Request Subtitle</label>
+                    <Input value={f.custom_request_subtitle} onChange={(e) => set("custom_request_subtitle", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
+                </div>
+                <div>
                     <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Footer Copyright</label>
                     <Input value={f.footer_copyright} onChange={(e) => set("footer_copyright", e.target.value)} className="mt-1 rounded-none border-border bg-background" />
                 </div>
@@ -441,11 +449,17 @@ export default function Admin() {
     const { reload } = useSite();
     const [templates, setTemplates] = useState([]);
     const [tutorials, setTutorials] = useState([]);
+    const [requests, setRequests] = useState([]);
     const [editingTemplate, setEditingTemplate] = useState(null);
 
     const loadAll = () => {
         api.get("/templates").then(({ data }) => setTemplates(data)).catch(() => {});
         api.get("/tutorials").then(({ data }) => setTutorials(data)).catch(() => {});
+        supabase
+            .from("commission_requests")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .then(({ data }) => setRequests(data || []));
     };
 
     useEffect(() => { loadAll(); }, []);
@@ -464,6 +478,22 @@ export default function Admin() {
         catch { toast.error("Delete failed"); }
     };
 
+    const updateRequestStatus = async (id, status) => {
+        const { error } = await supabase.from("commission_requests").update({ status }).eq("id", id);
+        if (!error) {
+            toast.success(`Marked as ${status}`);
+            loadAll();
+        }
+    };
+
+    const delRequest = async (id) => {
+        const { error } = await supabase.from("commission_requests").delete().eq("id", id);
+        if (!error) {
+            toast.success("Request deleted");
+            loadAll();
+        }
+    };
+
     return (
         <div className="px-6 md:px-12 py-12 max-w-5xl" data-testid="admin-page">
             <div className="flex items-center gap-3 mb-8">
@@ -476,6 +506,7 @@ export default function Admin() {
                     <TabsTrigger value="content" className="rounded-none font-heading uppercase text-xs tracking-widest">Site Content & Crop</TabsTrigger>
                     <TabsTrigger value="templates" className="rounded-none font-heading uppercase text-xs tracking-widest">Templates ({templates.length})</TabsTrigger>
                     <TabsTrigger value="tutorials" className="rounded-none font-heading uppercase text-xs tracking-widest">Tutorials ({tutorials.length})</TabsTrigger>
+                    <TabsTrigger value="requests" className="rounded-none font-heading uppercase text-xs tracking-widest">Requests ({requests.length})</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="content">
@@ -538,6 +569,50 @@ export default function Admin() {
                             </div>
                         ))}
                     </div>
+                </TabsContent>
+
+                <TabsContent value="requests" className="space-y-4">
+                    <h3 className="font-heading uppercase text-2xl tracking-tight">Incoming Commission Briefs</h3>
+                    {requests.length === 0 ? (
+                        <p className="text-sm text-muted-foreground border border-border bg-carbon-gray p-6">No custom commission requests yet.</p>
+                    ) : (
+                        requests.map((r) => (
+                            <div key={r.id} className="border border-border bg-carbon-gray p-5 space-y-3">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="font-heading font-bold uppercase text-lg">{r.name}</span>
+                                            <span className="px-2 py-0.5 text-[10px] font-mono bg-background border border-border">Discord: {r.discord}</span>
+                                            {r.email && <span className="px-2 py-0.5 text-[10px] font-mono bg-background border border-border">{r.email}</span>}
+                                        </div>
+                                        <p className="text-xs font-heading uppercase tracking-widest text-racing-red mt-1">
+                                            {r.project_type} {r.budget ? `· Budget: ${r.budget}` : ""} {r.deadline ? `· Due: ${r.deadline}` : ""}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <select
+                                            value={r.status || "pending"}
+                                            onChange={(e) => updateRequestStatus(r.id, e.target.value)}
+                                            className="bg-background border border-border px-2.5 py-1.5 text-xs font-heading uppercase tracking-widest"
+                                        >
+                                            <option value="pending">Pending</option>
+                                            <option value="in-progress">In Progress</option>
+                                            <option value="completed">Completed</option>
+                                        </select>
+                                        <Button variant="outline" size="sm" onClick={() => delRequest(r.id)} className="rounded-none border-border hover:bg-racing-red hover:text-white">
+                                            <Trash2 className="w-4 h-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                                <p className="text-sm text-foreground/90 whitespace-pre-line bg-background border border-border p-3">{r.details}</p>
+                                {r.reference_url && (
+                                    <a href={r.reference_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-racing-red hover:underline font-mono">
+                                        View Reference Link <ExternalLink className="w-3.5 h-3.5" />
+                                    </a>
+                                )}
+                            </div>
+                        ))
+                    )}
                 </TabsContent>
             </Tabs>
         </div>
