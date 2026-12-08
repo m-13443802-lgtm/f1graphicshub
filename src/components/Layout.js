@@ -109,7 +109,7 @@ export default function Layout({ children }) {
 
     return (
         <div className="min-h-screen flex flex-col md:flex-row bg-transparent text-foreground">
-            <aside className="hidden md:block w-64 shrink-0 border-r border-border bg-carbon-gray/75 backdrop-blur-sm sticky top-0 h-screen overflow-y-auto">
+            <aside className="hidden md:block w-64 shrink-0 border-r border-border bg-transparent sticky top-0 h-screen overflow-y-auto">
                 <SidebarInner />
             </aside>
 
@@ -136,7 +136,7 @@ export default function Layout({ children }) {
 
             <main className="flex-1 min-w-0 flex flex-col bg-transparent">
                 <div className="flex-1">{children}</div>
-                <footer className="border-t border-border bg-carbon-black/75 backdrop-blur-sm px-6 md:px-12 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-muted-foreground">
+                <footer className="border-t border-border bg-transparent px-6 md:px-12 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-muted-foreground">
                     <div className="flex items-center gap-3">
                         <TVLogo size="text-2xl" />
                         <span>{site.footer_copyright}</span>
