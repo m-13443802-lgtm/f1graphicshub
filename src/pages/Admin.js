@@ -140,7 +140,7 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                 </Select>
             </div>
             <div>
-                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail Image (Upload & Drag/Zoom to Frame)</label>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail Image (Full-Height With Blurred Sides)</label>
                 <div className="flex gap-2 mt-1">
                     <Input placeholder="https://..." value={f.thumbnail_url} onChange={(e) => setF({ ...f, thumbnail_url: e.target.value })} data-testid="admin-thumb-url" className="rounded-none border-border bg-background" />
                     <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase">
@@ -152,7 +152,8 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                     imageUrl={f.thumbnail_url}
                     position={f.thumbnail_position}
                     zoom={f.thumbnail_zoom}
-                    aspect="aspect-video"
+                    aspect="aspect-[16/10]"
+                    blurSides={true}
                     onChange={({ position, zoom }) => setF((prev) => ({ ...prev, thumbnail_position: position, thumbnail_zoom: zoom }))}
                 />
             </div>
