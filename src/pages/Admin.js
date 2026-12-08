@@ -7,9 +7,25 @@ import { useSite } from "../contexts/SiteContext";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "../components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { Trash2, Upload, Save, BarChart3, Pencil, X, FileArchive, Film, ExternalLink } from "lucide-react";
+import {
+    Trash2,
+    Upload,
+    Save,
+    BarChart3,
+    Pencil,
+    X,
+    FileArchive,
+    Film,
+    ExternalLink,
+} from "lucide-react";
 import ImagePositionPicker from "../components/ImagePositionPicker";
 
 const CATEGORIES = ["race-poster", "driver-graphic", "thumbnail", "intro", "other"];
@@ -17,20 +33,36 @@ const FILE_TYPES = ["PSD", "AEP", "BOTH"];
 
 function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
     const EMPTY_TPL = {
-        title: "", description: "", category: "race-poster", file_type: "PSD",
-        thumbnail_url: "", thumbnail_position: "50% 50%", thumbnail_zoom: 100,
-        preview_video_url: "", file_url: "", files: [],
+        title: "",
+        description: "",
+        category: "race-poster",
+        file_type: "PSD",
+        thumbnail_url: "",
+        thumbnail_position: "50% 50%",
+        thumbnail_zoom: 100,
+        preview_video_url: "",
+        file_url: "",
+        files: [],
     };
     const [f, setF] = useState(EMPTY_TPL);
     const [uploading, setUploading] = useState(false);
 
     useEffect(() => {
         if (editingTemplate) {
-            const existingFiles = Array.isArray(editingTemplate.files) && editingTemplate.files.length > 0
+            const hasFiles =
+                Array.isArray(editingTemplate.files) &&
+                editingTemplate.files.length > 0;
+            const ext = (editingTemplate.file_type || "zip").toLowerCase();
+            const existingFiles = hasFiles
                 ? editingTemplate.files
                 : editingTemplate.file_url
-                    ? [{ name: `${editingTemplate.title}.${(editingTemplate.file_type || "zip").toLowerCase()}`, url: editingTemplate.file_url }]
-                    : [];
+                  ? [
+                        {
+                            name: `${editingTemplate.title}.${ext}`,
+                            url: editingTemplate.file_url,
+                        },
+                    ]
+                  : [];
             setF({
                 ...EMPTY_TPL,
                 ...editingTemplate,
@@ -45,7 +77,10 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
     }, [editingTemplate]);
 
     const submit = async () => {
-        if (!f.title || !f.thumbnail_url) { toast.error("Title & thumbnail required"); return; }
+        if (!f.title || !f.thumbnail_url) {
+            toast.error("Title & thumbnail required");
+            return;
+        }
         const primaryUrl = f.files[0]?.url || f.file_url || "";
         const payload = {
             title: f.title,
@@ -61,7 +96,10 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
         };
         try {
             if (editingTemplate?.id) {
-                const { error } = await supabase.from("templates").update(payload).eq("id", editingTemplate.id);
+                const { error } = await supabase
+                    .from("templates")
+                    .update(payload)
+                    .eq("id", editingTemplate.id);
                 if (error) throw error;
                 toast.success("Template updated!");
                 onCancelEdit();
@@ -71,7 +109,9 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                 setF(EMPTY_TPL);
             }
             onSaved();
-        } catch { toast.error("Save failed"); }
+        } catch {
+            toast.error("Save failed");
+        }
     };
 
     const uploadSingle = async (e, field, label) => {
@@ -84,7 +124,9 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
             const { data } = await api.post("/upload", fd);
             setF((prev) => ({ ...prev, [field]: data.url }));
             toast.success(`${label} uploaded`);
-        } catch { toast.error("Upload failed"); }
+        } catch {
+            toast.error("Upload failed");
+        }
         setUploading(false);
     };
 
@@ -102,10 +144,16 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
             }
             setF((prev) => {
                 const nextFiles = [...prev.files, ...uploaded];
-                return { ...prev, files: nextFiles, file_url: nextFiles[0]?.url || prev.file_url };
+                return {
+                    ...prev,
+                    files: nextFiles,
+                    file_url: nextFiles[0]?.url || prev.file_url,
+                };
             });
             toast.success(`Uploaded ${uploaded.length} file(s)`);
-        } catch { toast.error("File upload failed"); }
+        } catch {
+            toast.error("File upload failed");
+        }
         setUploading(false);
         e.target.value = "";
     };
@@ -113,7 +161,11 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
     const removeFile = (index) => {
         setF((prev) => {
             const nextFiles = prev.files.filter((_, i) => i !== index);
-            return { ...prev, files: nextFiles, file_url: nextFiles[0]?.url || "" };
+            return {
+                ...prev,
+                files: nextFiles,
+                file_url: nextFiles[0]?.url || "",
+            };
         });
     };
 
@@ -121,84 +173,83 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
         <div className="space-y-4 border border-border p-6 bg-carbon-gray">
             <div className="flex items-center justify-between">
                 <h3 className="font-heading uppercase text-2xl tracking-tight">
-                    {editingTemplate ? `Editing: ${editingTemplate.title}` : "New Template"}
+                    {editingTemplate
+                        ? `Editing: ${editingTemplate.title}`
+                        : "New Template"}
                 </h3>
                 {editingTemplate && (
-                    <Button variant="outline" size="sm" onClick={onCancelEdit} className="rounded-none border-border text-xs font-heading uppercase">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={onCancelEdit}
+                        className="rounded-none border-border text-xs font-heading uppercase"
+                    >
                         <X className="w-3.5 h-3.5 mr-1" /> Cancel Edit
                     </Button>
                 )}
             </div>
-            <Input placeholder="Title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} data-testid="admin-template-title" className="rounded-none border-border bg-background" />
-            <Textarea placeholder="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} data-testid="admin-template-desc" className="rounded-none border-border bg-background" />
+
+            <Input
+                placeholder="Title"
+                value={f.title}
+                onChange={(e) => setF({ ...f, title: e.target.value })}
+                data-testid="admin-template-title"
+                className="rounded-none border-border bg-background"
+            />
+
+            <Textarea
+                placeholder="Description"
+                value={f.description}
+                onChange={(e) => setF({ ...f, description: e.target.value })}
+                data-testid="admin-template-desc"
+                className="rounded-none border-border bg-background"
+            />
+
             <div className="grid grid-cols-2 gap-3">
-                <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}>
-                    <SelectTrigger className="rounded-none border-border bg-background" data-testid="admin-template-category"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                <Select
+                    value={f.category}
+                    onValueChange={(v) => setF({ ...f, category: v })}
+                >
+                    <SelectTrigger
+                        className="rounded-none border-border bg-background"
+                        data-testid="admin-template-category"
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {CATEGORIES.map((c) => (
+                            <SelectItem key={c} value={c}>
+                                {c}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
                 </Select>
-                <Select value={f.file_type} onValueChange={(v) => setF({ ...f, file_type: v })}>
-                    <SelectTrigger className="rounded-none border-border bg-background" data-testid="admin-template-filetype"><SelectValue /></SelectTrigger>
-                    <SelectContent>{FILE_TYPES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+
+                <Select
+                    value={f.file_type}
+                    onValueChange={(v) => setF({ ...f, file_type: v })}
+                >
+                    <SelectTrigger
+                        className="rounded-none border-border bg-background"
+                        data-testid="admin-template-filetype"
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {FILE_TYPES.map((c) => (
+                            <SelectItem key={c} value={c}>
+                                {c}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
                 </Select>
-            </div>
-            <div>
-                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">Thumbnail Image (Full-Height With Blurred Sides)</label>
-                <div className="flex gap-2 mt-1">
-                    <Input placeholder="https://..." value={f.thumbnail_url} onChange={(e) => setF({ ...f, thumbnail_url: e.target.value })} data-testid="admin-thumb-url" className="rounded-none border-border bg-background" />
-                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase">
-                        <Upload className="w-4 h-4" /> Upload
-                        <input type="file" accept="image/*" onChange={(e) => uploadSingle(e, "thumbnail_url", "Thumbnail")} className="hidden" data-testid="admin-thumb-upload" />
-                    </label>
-                </div>
-                <ImagePositionPicker
-                    imageUrl={f.thumbnail_url}
-                    position={f.thumbnail_position}
-                    zoom={f.thumbnail_zoom}
-                    aspect="aspect-[16/10]"
-                    blurSides={true}
-                    onChange={({ position, zoom }) => setF((prev) => ({ ...prev, thumbnail_position: position, thumbnail_zoom: zoom }))}
-                />
             </div>
 
             <div>
-                <div className="flex items-center justify-between">
-                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                        <Film className="w-3.5 h-3.5 text-racing-red" /> Preview Video (Optional MP4 / WebM / MOV)
-                    </label>
-                    {f.preview_video_url && (
-                        <button
-                            type="button"
-                            onClick={() => setF((prev) => ({ ...prev, preview_video_url: "" }))}
-                            className="text-[11px] font-heading uppercase text-muted-foreground hover:text-racing-red"
-                        >
-                            Remove Video
-                        </button>
-                    )}
-                </div>
+                <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">
+                    Thumbnail Image (Full-Height With Blurred Sides)
+                </label>
                 <div className="flex gap-2 mt-1">
                     <Input
-                        placeholder="https://... (or click Upload to attach preview video)"
-                        value={f.preview_video_url}
-                        onChange={(e) => setF({ ...f, preview_video_url: e.target.value })}
-                        className="rounded-none border-border bg-background"
-                    />
-                    <label className="cursor-pointer border border-border px-3 py-2 hover:bg-carbon-hover flex items-center gap-1.5 text-xs font-heading uppercase shrink-0">
-                        <Upload className="w-4 h-4" /> Upload
-                        <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*" onChange={(e) => uploadSingle(e, "preview_video_url", "Preview video")} className="hidden" />
-                    </label>
-                </div>
-                {f.preview_video_url && (
-                    <div className="mt-2 border border-border bg-black">
-                        <video src={f.preview_video_url} muted loop playsInline autoPlay className="w-full max-h-64 object-contain" />
-                    </div>
-                )}
-            </div>
-
-            <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                    <label className="text-xs font-heading uppercase tracking-widest text-muted-foreground">
-                        Template Files ({f.files.length} attached)
-                    </label>
-                    <label className="cursor-pointer border border-racing-red bg-racing-red/10 text-racing-red hover:bg-racing-red hover:text-white transition-colors px-3 py-1.5 flex items-center gap-1.5 text-xs font-heading uppercase tracking-widest">
-                        <Upload className="w-3.5 h-3.5" /> Add File(s)
-                        <input type="file" multiple onChange={uploadMultipleFiles} className="hidden" data-testid="admin-file-upload" />
+                        placeholder="https://..."
+                        value={f.thumbnail_
