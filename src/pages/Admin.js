@@ -138,4 +138,4 @@ function TemplateForm({ onSaved, editingTemplate, onCancelEdit }) {
                 </Select>
                 <Select value={f.file_type} onValueChange={(v) => setF({ ...f, file_type: v })}>
                     <SelectTrigger className="rounded-none border-border bg-background" data-testid="admin-template-filetype"><SelectValue /></SelectTrigger>
-                    <SelectContent>{FILE_TYPES.map((c) => <SelectItem key={c} value={
+                    <SelectContent>{FILE_TYPES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
