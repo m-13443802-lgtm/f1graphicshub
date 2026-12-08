@@ -5,7 +5,7 @@ import { Toaster } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { AccessibilityProvider } from "@/contexts/AccessibilityContext";
-import { SiteProvider } from "@/contexts/SiteContext";
+import { SiteProvider, useSite } from "@/contexts/SiteContext";
 import Layout from "@/components/Layout";
 import Home from "@/pages/Home";
 import Templates from "@/pages/Templates";
@@ -44,30 +44,65 @@ function VisitTracker() {
     return null;
 }
 
+function BackgroundVideo() {
+    const { site } = useSite();
+    const videoUrl = site?.background_video_url?.trim();
+
+    if (!videoUrl) return null;
+
+    return (
+        <div
+            className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
+            aria-hidden="true"
+        >
+            <video
+                key={videoUrl}
+                src={videoUrl}
+                autoPlay
+                loop
+                muted
+                playsInline
+                className="w-full h-full object-cover opacity-45"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-carbon-black/70 via-carbon-black/65 to-carbon-black/85" />
+        </div>
+    );
+}
+
 function App() {
     return (
-        <div className="App">
+        <div className="App relative min-h-screen bg-carbon-black text-white">
             <BrowserRouter>
                 <VisitTracker />
                 <AccessibilityProvider>
                     <AuthProvider>
                         <SiteProvider>
-                            <Layout>
-                                <Routes>
-                                    <Route path="/" element={<Home />} />
-                                    <Route path="/templates" element={<Templates />} />
-                                    <Route path="/templates/:id" element={<TemplateDetail />} />
-                                    <Route path="/description" element={<Description />} />
-                                    <Route path="/socials" element={<Socials />} />
-                                    <Route path="/tutorials" element={<Tutorials />} />
-                                    <Route path="/tutorials/:id" element={<TutorialDetail />} />
-                                    <Route path="/admin" element={<Admin />} />
-                                </Routes>
-                            </Layout>
+                            <BackgroundVideo />
+                            <div className="relative z-10">
+                                <Layout>
+                                    <Routes>
+                                        <Route path="/" element={<Home />} />
+                                        <Route path="/templates" element={<Templates />} />
+                                        <Route path="/templates/:id" element={<TemplateDetail />} />
+                                        <Route path="/description" element={<Description />} />
+                                        <Route path="/socials" element={<Socials />} />
+                                        <Route path="/tutorials" element={<Tutorials />} />
+                                        <Route path="/tutorials/:id" element={<TutorialDetail />} />
+                                        <Route path="/admin" element={<Admin />} />
+                                    </Routes>
+                                </Layout>
+                            </div>
                             <Toaster
                                 position="top-right"
                                 theme="dark"
-                                toastOptions={{ style: { background: "#141417", border: "1px solid #272730", borderRadius: 0, color: "#fff" } }}
+                                toastOptions={{
+                                    style: {
+                                        background: "#141417",
+                                        border: "1px solid #272730",
+                                        borderRadius: 0,
+                                        color: "#fff",
+                                    },
+                                }}
                             />
                         </SiteProvider>
                     </AuthProvider>
