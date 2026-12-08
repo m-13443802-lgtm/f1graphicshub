@@ -113,18 +113,28 @@ export default function TemplateDetail() {
                         </div>
                     )}
 
-                    <div className="border border-border overflow-hidden bg-black">
+                    <div className="relative border border-border overflow-hidden bg-carbon-black">
                         {t.preview_video_url && mediaMode === "video" ? (
-                            <video
-                                src={t.preview_video_url}
-                                poster={t.thumbnail_url}
-                                controls
-                                autoPlay
-                                muted
-                                loop
-                                playsInline
-                                className="w-full h-auto max-h-[540px] object-contain mx-auto"
-                            />
+                            <div className="relative flex items-center justify-center overflow-hidden">
+                                {/* Blurred mirror background behind 1:1 video */}
+                                <img
+                                    src={t.thumbnail_url}
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl brightness-50 saturate-150 pointer-events-none"
+                                />
+                                <video
+                                    src={t.preview_video_url}
+                                    poster={t.thumbnail_url}
+                                    autoPlay
+                                    muted
+                                    loop
+                                    playsInline
+                                    onClick={(e) => (e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause())}
+                                    title="Click to pause/play"
+                                    className="relative w-full h-auto max-h-[560px] object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.85)] cursor-pointer"
+                                />
+                            </div>
                         ) : (
                             <img
                                 src={t.thumbnail_url}
