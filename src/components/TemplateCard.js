@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, Heart, FileType, FileArchive, Play } from "lucide-react";
 
-export default function TemplateCard({ t }) {
+export default function TemplateCard({ t, index = 0 }) {
     const videoRef = useRef(null);
     const [hovered, setHovered] = useState(false);
 
@@ -40,26 +40,26 @@ export default function TemplateCard({ t }) {
             data-testid={`template-card-${t.id}`}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
-            className="group block relative border border-border bg-carbon-gray overflow-hidden hover:border-racing-red transition-colors duration-200"
+            className="group block relative border border-border bg-carbon-gray overflow-hidden hover:border-racing-red hover:-translate-y-1 hover:shadow-glow-red transition-[transform,box-shadow,border-color] duration-300 animate-fade-up"
+            style={{ animationDelay: `${index * 60}ms` }}
         >
             <div className="relative aspect-[16/10] overflow-hidden bg-carbon-black">
-                {/* Lightweight low-GPU ambient side fill (no heavy blur-xl filter) */}
+                {/* Blurred mirror fill on left & right sides for 1:1 or vertical graphics */}
                 <img
                     src={t.thumbnail_url}
                     alt=""
                     aria-hidden="true"
                     loading="lazy"
-                    decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover scale-110 opacity-20 saturate-150 pointer-events-none"
+                    className="absolute inset-0 w-full h-full object-cover scale-125 blur-xl brightness-50 saturate-150 pointer-events-none"
                 />
 
                 {/* Sharp full-height thumbnail centered with zero top/bottom cutoff */}
                 <div
                     style={{
-                        transform: zoomScale !== 1 ? `scale(${zoomScale})` : undefined,
+                        transform: `scale(${zoomScale})`,
                         transformOrigin: pos,
                     }}
-                    className={`relative w-full h-full flex items-center justify-center ${
+                    className={`relative w-full h-full flex items-center justify-center transition-opacity duration-300 ${
                         hasVideo && hovered ? "opacity-0" : "opacity-100"
                     }`}
                 >
@@ -67,22 +67,21 @@ export default function TemplateCard({ t }) {
                         src={t.thumbnail_url}
                         alt={t.title}
                         loading="lazy"
-                        decoding="async"
                         style={{ objectPosition: pos }}
-                        className="w-full h-full object-contain"
+                        className="w-full h-full object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)] group-hover:scale-[1.03] transition-transform duration-500"
                     />
                 </div>
 
-                {/* Hover-to-play preview video (only loads when hovered to save RAM/CPU) */}
+                {/* Hover-to-play preview video (keeps full height + blurred sides) */}
                 {hasVideo && (
                     <video
                         ref={videoRef}
-                        src={hovered ? t.preview_video_url : undefined}
+                        src={t.preview_video_url}
                         muted
                         loop
                         playsInline
-                        preload="none"
-                        className={`absolute inset-0 w-full h-full object-contain pointer-events-none ${
+                        preload="metadata"
+                        className={`absolute inset-0 w-full h-full object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.85)] transition-opacity duration-300 pointer-events-none ${
                             hovered ? "opacity-100" : "opacity-0"
                         }`}
                     />
@@ -96,7 +95,7 @@ export default function TemplateCard({ t }) {
                         {t.file_type}
                     </span>
                     {fileCount > 1 && (
-                        <span className="px-2 py-1 text-[10px] font-heading font-bold uppercase tracking-[0.15em] bg-carbon-black/90 border border-racing-red text-white">
+                        <span className="px-2 py-1 text-[10px] font-heading font-bold uppercase tracking-[0.15em] bg-carbon-black/85 border border-racing-red text-white">
                             <FileArchive className="w-3 h-3 inline mr-1 -mt-0.5 text-racing-red" />
                             {fileCount} Files
                         </span>
@@ -109,7 +108,7 @@ export default function TemplateCard({ t }) {
                             <Play className="w-2.5 h-2.5 fill-white" /> {hovered ? "Playing" : "Preview"}
                         </span>
                     )}
-                    <span className="px-2 py-1 text-[10px] font-heading uppercase tracking-[0.2em] bg-carbon-black/80 border border-border">
+                    <span className="px-2 py-1 text-[10px] font-heading uppercase tracking-[0.2em] bg-carbon-black/70 border border-border">
                         {t.category.replace("-", " ")}
                     </span>
                 </div>
