@@ -3,14 +3,28 @@ import { useSite } from "../contexts/SiteContext";
 export default function Description() {
     const { site } = useSite();
 
+    const descPos = site.description_image_position || "50% 50%";
+    const descScale = (Number(site.description_image_zoom) || 100) / 100;
+
     return (
         <div className="relative" data-testid="description-page">
             <div className="relative border-b border-border overflow-hidden">
-                <img src={site.description_image_url} alt="" className="absolute inset-0 w-full h-full object-cover opacity-25" />
-                <div className="absolute inset-0 bg-gradient-to-r from-carbon-black via-carbon-black/70 to-transparent" />
+                <div className="absolute inset-0 overflow-hidden">
+                    <img
+                        src={site.description_image_url}
+                        alt=""
+                        style={{
+                            objectPosition: descPos,
+                            transform: `scale(${descScale})`,
+                            transformOrigin: descPos,
+                        }}
+                        className="w-full h-full object-cover opacity-50 contrast-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-carbon-black via-carbon-black/75 to-transparent" />
+                </div>
                 <div className="relative px-6 md:px-12 py-20">
-                    <p className="font-heading uppercase text-xs tracking-[0.3em] text-racing-red mb-3">Driver Profile</p>
-                    <h1 className="font-heading font-black uppercase italic text-5xl md:text-7xl tracking-tighter">
+                    <p className="font-heading uppercase text-xs tracking-[0.25em] text-racing-red mb-3">Driver Profile</p>
+                    <h1 className="font-heading font-black uppercase text-4xl sm:text-5xl md:text-6xl leading-tight">
                         {site.description_heading_line1}<br />
                         <span className="tv-gradient">{site.description_heading_line2}</span>
                     </h1>
@@ -32,7 +46,7 @@ export default function Description() {
                 <aside className="space-y-6">
                     <div className="border border-border bg-carbon-gray p-6">
                         <p className="font-heading uppercase text-xs tracking-[0.3em] text-racing-red mb-2">Age</p>
-                        <p className="font-heading font-black italic text-6xl leading-none">13</p>
+                        <p className="font-heading font-black text-6xl leading-none">13</p>
                         <p className="text-sm text-muted-foreground mt-2">Class of 2026. Still allowed to stay up for qualifying.</p>
                     </div>
                     <div className="border border-border bg-carbon-gray p-6">
