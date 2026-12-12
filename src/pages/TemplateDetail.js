@@ -54,16 +54,6 @@ export default function TemplateDetail() {
         }
     };
 
-    const handlePrivacyAccept = async () => {
-        setShowPrivacyModal(false);
-        setShowAuthModal(false);
-        try {
-            await login();
-        } catch {
-            toast.error("Google sign-in could not be started. Please try again.");
-        }
-    };
-
     const handleLike = async () => {
         if (!user) {
             requireSignIn("like this template");
@@ -123,10 +113,10 @@ export default function TemplateDetail() {
     return (
         <div className="px-6 md:px-12 py-8" data-testid="template-detail-page">
 
-            {/* Pit Wall Access Required Popup */}
+            {/* Pit Wall Access Popup */}
             {showAuthModal && !user && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-md p-4"
                     onClick={closeAuthModal}
                 >
                     <div
@@ -155,14 +145,18 @@ export default function TemplateDetail() {
                             </h3>
                             <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
                                 You need a free account to{" "}
-                                <span className="text-foreground font-medium">{authActionLabel}</span>.
-                                {" "}Sign in with Google in one click — it takes 2 seconds!
+                                <span className="text-foreground font-medium">
+                                    {authActionLabel}
+                                </span>. Sign in with Google in one click — it takes 2 seconds!
                             </p>
                         </div>
 
                         <div className="pt-2 space-y-2.5">
                             <Button
-                                onClick={() => setShowPrivacyModal(true)}
+                                onClick={() => {
+                                    setShowAuthModal(false);
+                                    setShowPrivacyModal(true);
+                                }}
                                 data-testid="modal-google-signin-btn"
                                 className="w-full rounded-none bg-racing-red hover:bg-racing-red-hover text-white font-heading uppercase tracking-widest text-xs py-6 shadow-glow-red"
                             >
@@ -185,17 +179,17 @@ export default function TemplateDetail() {
             {/* Privacy Policy Popup */}
             {showPrivacyModal && !user && (
                 <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 backdrop-blur-md p-4"
                     onClick={() => setShowPrivacyModal(false)}
                 >
                     <div
-                        className="relative w-full max-w-md border border-racing-red bg-carbon-gray shadow-glow-red"
+                        className="relative w-full max-w-lg border border-racing-red bg-carbon-gray shadow-glow-red"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <button
                             type="button"
                             onClick={() => setShowPrivacyModal(false)}
-                            aria-label="Close privacy policy"
+                            aria-label="Close privacy notice"
                             className="absolute top-4 right-4 p-1.5 text-muted-foreground hover:text-racing-red transition-colors"
                         >
                             <X className="w-5 h-5" />
@@ -204,13 +198,15 @@ export default function TemplateDetail() {
                         <div className="p-6 pb-4">
                             <div className="flex items-center gap-2 text-racing-red mb-3">
                                 <Lock className="w-4 h-4" />
-                                <span className="font-heading uppercase text-xs tracking-widest font-bold">
+                                <span className="font-heading uppercase text-xs tracking-[0.25em] font-bold">
                                     Privacy Notice
                                 </span>
                             </div>
-                            <h2 className="font-heading font-black uppercase text-2xl">
+
+                            <h2 className="font-heading font-black uppercase text-2xl md:text-3xl leading-tight">
                                 Before you sign in
                             </h2>
+
                             <p className="text-xs text-muted-foreground mt-2">
                                 F1 Graphics Hub · Privacy Policy
                             </p>
@@ -222,9 +218,7 @@ export default function TemplateDetail() {
                                     Information we collect
                                 </h3>
                                 <p className="text-muted-foreground">
-                                    When you sign in with Google, we receive basic account
-                                    information made available by Google, such as your name,
-                                    email address and profile picture.
+                                    When you sign in with Google, we receive basic account information made available by Google, such as your name, email address and profile picture.
                                 </p>
                             </section>
 
@@ -233,9 +227,7 @@ export default function TemplateDetail() {
                                     How we use your information
                                 </h3>
                                 <p className="text-muted-foreground">
-                                    Your information is used to authenticate your account
-                                    and provide account-related features such as downloads,
-                                    likes and comments.
+                                    Your information is used to authenticate your account and provide account-related features such as downloads, likes and comments.
                                 </p>
                             </section>
 
@@ -244,10 +236,7 @@ export default function TemplateDetail() {
                                     Storage and third-party services
                                 </h3>
                                 <p className="text-muted-foreground">
-                                    Google handles Google sign-in, while Supabase provides
-                                    authentication and account storage services. These
-                                    services process information according to their own
-                                    privacy policies.
+                                    Google handles Google sign-in, while Supabase provides authentication and account storage services. These services process information according to their own privacy policies.
                                 </p>
                             </section>
 
@@ -256,16 +245,12 @@ export default function TemplateDetail() {
                                     Your choice
                                 </h3>
                                 <p className="text-muted-foreground">
-                                    Signing in is optional. You can reject this notice and
-                                    return to the sign-in prompt without signing in.
-                                    Accepting allows you to continue to Google sign-in.
+                                    Signing in is optional. You can reject this notice and return to the website without signing in. Accepting allows you to continue to Google sign-in.
                                 </p>
                             </section>
 
                             <p className="text-xs text-muted-foreground border-t border-border pt-3">
-                                This notice is a draft. Complete the site owner's contact
-                                details, data-retention period and account/data deletion
-                                instructions before treating it as a final legal policy.
+                                This is a draft privacy notice. Complete the site's contact details, data-retention information and account/data deletion instructions before treating it as a final legal policy.
                             </p>
                         </div>
 
@@ -277,9 +262,17 @@ export default function TemplateDetail() {
                             >
                                 Reject
                             </button>
+
                             <button
                                 type="button"
-                                onClick={handlePrivacyAccept}
+                                onClick={async () => {
+                                    setShowPrivacyModal(false);
+                                    try {
+                                        await login();
+                                    } catch {
+                                        toast.error("Google sign-in could not be started. Please try again.");
+                                    }
+                                }}
                                 className="px-3 py-4 bg-racing-red hover:bg-racing-red-hover text-white font-heading uppercase text-sm transition-colors"
                             >
                                 Accept & Continue
@@ -325,7 +318,6 @@ export default function TemplateDetail() {
                     <div className="relative border border-border overflow-hidden bg-carbon-black">
                         {t.preview_video_url && mediaMode === "video" ? (
                             <div className="relative flex items-center justify-center overflow-hidden">
-                                {/* Blurred mirror background behind 1:1 video */}
                                 <img
                                     src={t.thumbnail_url}
                                     alt=""
@@ -371,6 +363,7 @@ export default function TemplateDetail() {
                             </span>
                         )}
                     </div>
+
                     <h1 className="font-heading font-black uppercase tracking-tight text-3xl md:text-4xl leading-tight">{t.title}</h1>
                     <p className="text-muted-foreground leading-relaxed">{t.description}</p>
 
