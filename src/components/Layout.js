@@ -108,7 +108,7 @@ export default function Layout({ children }) {
                         data-testid="login-btn"
                         className="w-full rounded-none bg-racing-red hover:bg-racing-red-hover text-white text-xs font-heading uppercase tracking-widest shadow-glow-red"
                     >
-                        <LogIn className="w-3.5 h-3.5 mr-2 /> Sign in with Google
+                        <LogIn className="w-3.5 h-3.5 mr-2" /> Sign in with Google
                     </Button>
                 )}
                 <div className="pt-2 flex items-center gap-2 text-[10px] text-muted-foreground/70 font-mono">
